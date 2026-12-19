@@ -975,7 +975,7 @@ function renderHome(){
   </section>
   <section class="card guidecard">
     <h2>기능 소개 및 사용방법 안내</h2>
-    <p class="hint">내 정보부터 정산서 내려받기까지, 움직이는 예시 화면으로 한 번에 보여 드려요.</p>
+    <p class="hint">처음이신가요? 실제 사용 방법을 영상으로 쉽게 설명 드릴게요.</p>
     <button class="btn sec block" data-go="guide" style="margin-top:10px">사용방법 보기</button>
   </section>
   ${installCard()}
@@ -1673,7 +1673,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261219184915';
+const BUILD = '20261219185115';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

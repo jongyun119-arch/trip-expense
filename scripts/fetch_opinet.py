@@ -5,7 +5,7 @@ KEY = os.environ.get('OPINET_KEY', '').strip()
 if not KEY:
     print('OPINET_KEY 비밀값이 아직 없어 건너뜁니다'); sys.exit(0)
 out = pathlib.Path(__file__).resolve().parent.parent / 'data' / 'fuel.json'
-url = f'https://www.opinet.co.kr/api/avgAllPrice.do?out=json&code={KEY}'
+url = f'https://www.opinet.co.kr/api/avgAllPrice.do?out=json&certkey={KEY}'
 with urllib.request.urlopen(url, timeout=30) as r: res = json.load(r)
 oil = res.get('RESULT', {}).get('OIL', [])
 if not oil: sys.exit(f'응답에 유가가 없습니다: {str(res)[:200]}')

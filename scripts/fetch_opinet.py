@@ -2,7 +2,8 @@
 인증키는 깃허브 저장소 Settings → Secrets → Actions의 OPINET_KEY에 넣는다(페이지에는 드러나지 않음)."""
 import json, os, pathlib, sys, urllib.request
 KEY = os.environ.get('OPINET_KEY', '').strip()
-if not KEY: sys.exit('OPINET_KEY가 없습니다')
+if not KEY:
+    print('OPINET_KEY 비밀값이 아직 없어 건너뜁니다'); sys.exit(0)
 out = pathlib.Path(__file__).resolve().parent.parent / 'data' / 'fuel.json'
 url = f'https://www.opinet.co.kr/api/avgAllPrice.do?out=json&code={KEY}'
 with urllib.request.urlopen(url, timeout=30) as r: res = json.load(r)

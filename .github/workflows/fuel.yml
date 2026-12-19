@@ -20,5 +20,5 @@ jobs:
           git config user.name "fuel-bot"
           git config user.email "fuel-bot@users.noreply.github.com"
           git add data/fuel.json
-          git diff --cached --quiet || git commit -m "유가 저장 $(date +%F)"
+          git diff --cached --quiet || git commit -m "유가 저장 $(TZ=Asia/Seoul date +%F)"
           git push

@@ -16,6 +16,6 @@ for o in oil:
     d = f'{t[:4]}-{t[4:6]}-{t[6:]}'
     db['prices'].setdefault(d, {})[code] = round(float(price), 2)   # B027 보통휘발유, D047 경유, K015 자동차용부탄(원/ℓ) 등
 db['prices'] = dict(sorted(db['prices'].items()))
-db['updated'] = max(db['prices']); db['source'] = '오피넷 전국 주유소 평균판매가격'
+db['updated'] = max(d for d, v in db['prices'].items() if 'B027' in v)   # 주 단위 LPG(kg) 자료는 앞날까지 채워져 있어 제외; db['source'] = '오피넷 전국 주유소 평균판매가격'
 out.write_text(json.dumps(db, ensure_ascii=False, separators=(',', ':')), 'utf-8')
 print('저장:', db['updated'], {o.get('PRODCD'): o.get('PRICE') for o in oil})

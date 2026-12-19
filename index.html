@@ -1452,10 +1452,28 @@ function toast(m){ const d = document.createElement('div'); d.className = 'toast
 window.__trvm = {S:() => S, calcAll, calcTrip, buildPdf, buildXlsx, buildReceiptPdf, set:(s) => { S = s; save(); route(); }};
 /* 홈 화면에 앱처럼 설치 */
 let installEvt = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!location.hash || location.hash === '#') route(); });
+const INST_LINK = /[?&]install\b/.test(location.search);   // 설치 링크(…/trip-expense/?install)로 열면 설치 안내를 바로 띄움
+function installSheet(){
+  if (!INST_LINK || standalone() || document.querySelector('.instov')) return;
+  const ios = /iPhone|iPad/i.test(navigator.userAgent), samsung = /SamsungBrowser/i.test(navigator.userAgent), kakao = /KAKAOTALK|NAVER\(inapp/i.test(navigator.userAgent);
+  const ov = document.createElement('div'); ov.className = 'sigov instov';
+  ov.innerHTML = `<div class="sigbox"><div class="sigt">출장비 정산 도우미 설치</div>
+    ${installEvt ? `<p class="hint" style="margin:6px 0 12px">아래 버튼을 누르면 홈 화면에 아이콘이 생겨요. 다음부터 아이콘으로 바로 열면 돼요.</p><button class="btn pri block" id="instGo">지금 설치하기</button>`
+      : kakao ? `<p class="hint" style="margin:6px 0 12px">카카오톡·네이버 앱 안에서는 설치가 안 돼요. 오른쪽 위(또는 아래) <b>⋮</b> 메뉴에서 <b>다른 브라우저로 열기</b>(크롬·사파리)를 누른 뒤 다시 설치해 주세요.</p>`
+      : ios ? `<p class="hint" style="margin:6px 0 12px">사파리 아래쪽 <b>공유</b> 버튼 → <b>홈 화면에 추가</b> → <b>추가</b>를 누르면 아이콘이 생겨요.</p>`
+      : `<p class="hint" style="margin:6px 0 12px">설치 버튼이 준비되는 중이에요. 잠시 뒤에도 안 보이면 ${samsung ? '삼성 인터넷 아래 <b>≡</b> 메뉴 → <b>현재 페이지 추가</b> → <b>홈 화면</b>' : '크롬 오른쪽 위 <b>⋮</b> 메뉴 → <b>홈 화면에 추가</b>(또는 <b>설치</b>)'}를 눌러 주세요.</p>`}
+    <button class="btn ghost block" id="instClose">그냥 쓸게요</button></div>`;
+  document.body.appendChild(ov);
+  ov.onclick = async e => {
+    if (e.target.id === 'instGo' && installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(()=>({})); installEvt = null; ov.remove(); if (r.outcome === 'accepted') toast('설치했어요. 홈 화면 아이콘으로 열어 주세요'); route(); }
+    if (e.target.id === 'instClose') { ov.remove(); history.replaceState(null, '', location.pathname + location.hash); }
+  };
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const o = document.querySelector('.instov'); if (o) o.remove(); installSheet(); if (!location.hash || location.hash === '#') route(); });
+window.addEventListener('appinstalled', () => { installEvt = null; const o = document.querySelector('.instov'); if (o) o.remove(); });
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 function installCard(){
-  if (standalone() || location.protocol === 'file:' || localStorage.getItem('trvm-noinst')) return '';
+  if (standalone() || location.protocol === 'file:' || (localStorage.getItem('trvm-noinst') && !INST_LINK)) return '';
   const ios = /iPhone|iPad/i.test(navigator.userAgent);
   if (!installEvt && !ios) return '';
   return `<section class="card inst"><h2>휴대폰에 앱처럼 설치하기</h2>
@@ -1467,6 +1485,7 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'instNo') { localStorage.setItem('trvm-noinst', '1'); route(); }
 });
 function resumeAsk(){
+  if (INST_LINK) { setTimeout(installSheet, 600); return; }
   if (!S.trips.length || sessionStorage.getItem('trvm-asked')) return; sessionStorage.setItem('trvm-asked', '1');
   const A = calcAll(), l = sortedTrips();
   const ov = document.createElement('div'); ov.className = 'sigov';

@@ -1,0 +1,24 @@
+name: 전국 평균 유가 저장
+on:
+  schedule:
+    - cron: '30 3 * * *'    # 매일 12:30(한국시간)
+    - cron: '0 12 * * *'    # 매일 21:00(한국시간) 한 번 더(낮에 실패했을 때 대비)
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python scripts/fetch_opinet.py
+        env:
+          OPINET_KEY: ${{ secrets.OPINET_KEY }}
+      - run: |
+          git config user.name "fuel-bot"
+          git config user.email "fuel-bot@users.noreply.github.com"
+          git add data/fuel.json
+          git diff --cached --quiet || git commit -m "유가 저장 $(date +%F)"
+          git push

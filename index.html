@@ -315,6 +315,18 @@ select.in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xml
 .g-pdf.sm{height:66px;margin:10px 0 8px}.g-pdf.sm i{width:52px;height:64px;font-size:8px}
 .g-row.outs3 .g-btn.sec{font-size:10px;padding:8px 2px;margin-top:4px}
 .g-row.outs3 .g-btn.sec{white-space:nowrap;font-size:9.5px;letter-spacing:-.3px}
+.g-tip.kr{top:72px}.g-krrow{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 8px}
+.g-krrow i{font-style:normal;width:16px;height:16px;border:1.5px solid var(--b200);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:transparent}
+.g-krrow i.on{background:var(--g2);border-color:var(--g2);color:#fff}
+.g-pv{position:absolute;inset:0;z-index:4;background:#e9eef5;display:flex;flex-direction:column;opacity:0;transform:translateY(16px);transition:opacity .35s,transform .35s;pointer-events:none}.g-pv.vis{opacity:1;transform:none}
+.g-pvtop{display:flex;align-items:center;gap:6px;background:#fff;padding:12px 12px 9px;box-shadow:0 4px 10px -8px rgba(0,54,134,.4)}.g-pvtop b{flex:1;font-size:10.5px;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.g-pvtop i{font-style:normal;font-size:10px;font-weight:700;color:var(--navy);border:1px solid var(--b200);border-radius:999px;padding:2px 8px}
+.g-pvbody{flex:1;overflow:hidden;padding:10px}.g-pvin{transition:transform 1.6s ease}
+.g-page{position:relative;background:#fff;border-radius:4px;box-shadow:0 6px 14px -10px rgba(0,30,80,.5);padding:10px 9px;margin-bottom:10px;min-height:190px}
+.g-page>b{display:block;text-align:center;color:var(--navy);font-size:11.5px;margin-bottom:6px;border-top:3px solid var(--g2);padding-top:6px}
+.g-page table{width:100%;border-collapse:collapse;font-size:8.5px}.g-page th{background:#E3F3FC;color:var(--navy);padding:3px 1px}.g-page td{border-bottom:1px solid #e3ebf3;padding:3px 1px;text-align:center}.g-page tr.s td{background:#BAE3F9;font-weight:800;color:var(--navy)}
+.g-page>span{display:block;font-size:8.5px;color:var(--sub);margin-top:8px}
+.g-rc{border:1px dashed var(--b200);border-radius:6px;padding:8px;font-size:9.5px;margin-bottom:6px;display:flex;flex-direction:column;gap:2px}.g-rc em{font-style:normal;font-weight:800;color:var(--ink)}
+.g-sg{position:absolute;right:10px;bottom:8px;font-style:italic;font-size:10px;color:var(--navy);border-bottom:1px solid var(--navy)}
 </style></head>
 <body><main class="wrap" id="app"></main><nav class="bar" id="bar"></nav><div id="print"></div>
 <script>'use strict';
@@ -938,16 +950,17 @@ const GUIDE = [
     </div>
     <div class="g-tcard" data-g="tcard"><b>① 12.1.~12.3. 서울</b><span>일반 출장 · 대중교통</span><i>내역 삭제</i></div>`,
    run: async G => { await G.tap('add'); G.show('sheet'); await G.wait(400); await G.type('date', '12.1.(월) ~ 12.3.(수)', 40); await G.type('place', '서울 마포구'); await G.tap('pub'); G.on('pub'); await G.wait(500); G.show('tcard'); }},
-  {t:'KTX 영수증', d:'코레일 영수증 조회로 영수증 인쇄 화면을 캡처해 + 파일 업로드로 넣거나, 사진 촬영 첨부로 찍으면 날짜·구간·금액을 자동으로 읽어요. 돌아오는 교통편 자동 입력도 한 번에 돼요.', h:`
+  {t:'KTX 영수증', d:'코레일 영수증 조회 → 로그인 → 영수증 선택 후 [선택 인쇄] → 인쇄 화면을 캡처해 + 파일 업로드로 넣으면 날짜·구간·금액을 자동으로 읽어요. 돌아오는 교통편 자동 입력도 한 번에 돼요.', h:`
     <div class="g-top">교통비(운임)</div>
-    <div class="g-btn pri sm">코레일 영수증 조회</div>
-    <div class="g-row" style="margin-top:8px"><div class="g-chip">+ 파일 업로드</div><div class="g-chip cam" data-g="cam">사진 촬영 첨부</div></div>
-    <div class="g-tip" data-g="tip"><b>사진으로 첨부하기 전에</b><span>촬영 상태에 따라 날짜·금액 등 정보가 인식되지 않거나 잘못 읽힐 수 있어요.</span><div class="g-btn pri sm" data-g="ok">확인하고 촬영</div></div>
-    <div class="g-photo" data-g="photo"><b>KORAIL 승차권 영수증</b><span>2026.12.01 울산 → 서울 · 특실 70,000원</span><i class="g-scan"></i></div>
+    <div class="g-btn pri sm" data-g="kr">코레일 영수증 조회</div>
+    <div class="g-row" style="margin-top:8px"><div class="g-chip" data-g="up">+ 파일 업로드</div><div class="g-chip cam">사진 촬영 첨부</div></div>
+    <div class="g-tip kr" data-g="krsite"><b>KORAIL · 이용내역/영수증조회</b><div class="g-krrow"><i data-g="chk">✓</i>12.01 울산 → 서울 KTX</div><div class="g-btn pri sm" data-g="print">선택 인쇄</div></div>
+    <div class="g-photo" data-g="photo"><b>KORAIL 승차권 영수증(인쇄 화면 캡처)</b><span>2026.12.01 울산 → 서울 · 특실 70,000원</span><i class="g-scan"></i></div>
     <div class="g-row2" style="margin-top:0"><div class="g-f"><span>구간</span><div class="g-in" data-g="route"></div></div><div class="g-f"><span>결제 금액</span><div class="g-in r" data-g="paid"></div></div></div>
     <div class="g-pill" data-g="cap">특실 → 일반실 한도 48,400원 청구</div>
     <div class="g-add sm" data-g="ret">↩ 돌아오는 교통편 자동 입력</div>`,
-   run: async G => { await G.tap('cam'); G.show('tip'); await G.wait(900); await G.tap('ok'); G.el('tip').classList.remove('vis'); await G.wait(250); G.show('photo'); G.el('photo').classList.add('scan'); G.cap('자동 인식 중…'); await G.wait(1400);
+   run: async G => { await G.tap('kr'); G.show('krsite'); G.cap('로그인 후 영수증을 골라요'); await G.wait(700); await G.tap('chk'); G.on('chk'); await G.tap('print'); G.cap('인쇄 화면을 캡처해요'); await G.wait(900);
+     G.el('krsite').classList.remove('vis'); G.cap(''); await G.wait(250); await G.tap('up'); G.show('photo'); G.el('photo').classList.add('scan'); G.cap('자동 인식 중…'); await G.wait(1400);
      G.el('photo').classList.remove('scan'); G.cap(''); await G.type('route', '울산 → 서울', 50, true); await G.count('paid', 70000, true); await G.wait(200); G.show('cap'); await G.wait(500); await G.tap('ret'); G.toast('서울 → 울산 교통편을 넣었어요'); }},
   {t:'숙박·식사', d:'숙박은 카드 영수증과 인보이스를 + 파일 업로드로 함께 넣어요. 상한을 넘으면 상한까지만 청구되고, 출장 중 제공받은 식사만 눌러 주세요.', h:`
     <div class="g-top">숙박</div>
@@ -976,9 +989,13 @@ const GUIDE = [
     <div class="g-btn pri" data-g="mk">정산서 내려받기(보내기)</div>
     <div class="g-pdf sm" data-g="pdf"><i>세부계산내역</i><i>증빙내역</i><i>영수증·서명</i></div>
     <div class="g-fname" data-g="fname">12월01일_홍길동_출장증빙.pdf</div>
-    <div class="g-row outs3" data-g="outs" style="opacity:0"><div class="g-btn sec" data-g="pv">미리보기</div><div class="g-btn sec" data-g="dl">다운로드</div><div class="g-btn sec" data-g="mail">이메일로 보내기</div></div>`,
-   run: async G => { await G.count('sum', 684280, false, '원'); await G.wait(300); await G.tap('mk'); G.cap('PDF를 만드는 중…'); await G.wait(900); G.cap(''); G.show('pdf'); G.show('fname'); await G.wait(700);
-     G.el('outs').style.opacity = 1; await G.wait(300); await G.tap('pv'); G.toast('PDF 전체 쪽을 미리 볼 수 있어요'); await G.wait(1200); await G.tap('mail'); G.toast('메일 앱에 파일이 첨부돼요'); }},
+    <div class="g-row outs3" data-g="outs" style="opacity:0"><div class="g-btn sec" data-g="pv">미리보기</div><div class="g-btn sec" data-g="dl">다운로드</div><div class="g-btn sec" data-g="mail">이메일로 보내기</div></div>
+    <div class="g-pv" data-g="pv2"><div class="g-pvtop"><b>12월01일_홍길동_출장증빙.pdf</b><i>닫기</i></div><div class="g-pvbody"><div class="g-pvin" data-g="pvin">
+      <div class="g-page"><b>출장비 세부계산내역</b><table><tr><th>일자</th><th>운임</th><th>일비</th><th>식비</th><th>숙박</th></tr><tr><td>12.1.</td><td>48,400</td><td>25,000</td><td>25,000</td><td>100,000</td></tr><tr><td>12.2.</td><td>-</td><td>25,000</td><td>16,660</td><td>100,000</td></tr><tr><td>12.3.</td><td>48,400</td><td>25,000</td><td>16,660</td><td>-</td></tr><tr class="s"><td>계</td><td colspan="4">430,120원</td></tr></table><span>붙임: 운임·숙박비 증빙내역, 영수증</span></div>
+      <div class="g-page"><b>영수증</b><div class="g-rc"><em>KORAIL 승차권 영수증</em>12.01 울산 → 서울 · 70,000원</div><div class="g-rc"><em>카드 매출전표</em>호텔 숙박 · 240,000원</div><i class="g-sg">서명</i></div>
+    </div></div></div>`,
+   run: async G => { await G.count('sum', 430120, false, '원'); await G.wait(300); await G.tap('mk'); G.cap('PDF를 만드는 중…'); await G.wait(900); G.cap(''); G.show('pdf'); G.show('fname'); await G.wait(700);
+     G.el('outs').style.opacity = 1; await G.wait(300); await G.tap('pv'); G.show('pv2'); G.cap('세부계산내역과 영수증을 미리 봐요'); await G.wait(1500); G.el('pvin').style.transform = 'translateY(-210px)'; await G.wait(1900); G.el('pv2').classList.remove('vis'); G.cap(''); await G.wait(400); await G.tap('mail'); G.toast('메일 앱에 파일이 첨부돼요'); }},
 ];
 
 function renderGuide(){
@@ -1989,7 +2006,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220030841';
+const BUILD = '20261220031444';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

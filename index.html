@@ -1121,9 +1121,9 @@ function renderHome(){
     <button class="btn ghost sm" id="resetAll">입력내용 전체 초기화</button></p>`;
   bar(S.trips.length ? `<div class="sum">합계 (${S.trips.length}건)<b>${won(A.total)}원</b></div><button class="btn pri" data-go="result">정보입력 완료</button>` : '');
   $('#addTrip').onclick = () => { const t = newTrip(); S.trips.push(t); save(); go('trip/' + t.id); };
-  $('#resetAll').onclick = async () => { if (!confirm('출장 내역과 첨부한 영수증을 모두 지울까요? 내 정보는 남겨 둡니다.')) return;
+  $('#resetAll').onclick = async () => { if (!confirm('소속 등 기본정보를 포함한 모든 데이터가 삭제됩니다. 계속하시겠습니까?')) return;
     for (const t of S.trips) for (const id of allFilesOfTrip(t)) await DB.del(id).catch(()=>{});
-    S.trips = []; save(); route(); };
+    S = blank(); save(); route(); window.scrollTo(0, 0); toast('입력한 내용을 모두 지웠어요'); };
 }
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
@@ -1926,7 +1926,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220025447';
+const BUILD = '20261220025523';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

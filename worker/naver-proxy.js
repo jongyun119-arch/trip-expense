@@ -17,20 +17,22 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, {headers: {...cors, 'Access-Control-Allow-Methods': 'GET'}});
     if (origin && !ALLOW.includes(origin)) return new Response('forbidden', {status: 403});
     const u = new URL(req.url), q = u.searchParams;
-    const head = {'x-ncp-apigw-api-key-id': env.NCP_ID, 'x-ncp-apigw-api-key': env.NCP_SECRET, 'Referer': SITE};
+    const ID = String(env.NCP_ID || '').trim(), SECRET = String(env.NCP_SECRET || '').trim();
+    const head = {'x-ncp-apigw-api-key-id': ID, 'x-ncp-apigw-api-key': SECRET, 'Referer': SITE, 'Accept': 'application/json'};
     const json = (o, s = 200) => new Response(JSON.stringify(o), {status: s, headers: {...cors, 'Content-Type': 'application/json; charset=utf-8'}});
     const ll = s => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(s || '');
     try {
       if (u.pathname === '/geo') {
         const r = await fetch(`${API}/map-geocode/v2/geocode?query=${encodeURIComponent(q.get('q') || '')}`, {headers: head});
         const d = await r.json();
+        if (!d.addresses) return json({error: 'geo', status: r.status, detail: d}, 502);
         return json({items: (d.addresses || []).slice(0, 5).map(a => ({name: a.roadAddress || a.jibunAddress, lng: +a.x, lat: +a.y}))}, r.status);
       }
       if (u.pathname === '/route') {
         if (!ll(q.get('s')) || !ll(q.get('g'))) return json({error: 'bad point'}, 400);
         const r = await fetch(`${API}/map-direction/v1/driving?start=${q.get('s')}&goal=${q.get('g')}&option=trafast`, {headers: head});
         const d = await r.json(); const t = d.route && d.route.trafast && d.route.trafast[0];
-        if (!t) return json({error: d.message || 'no route', code: d.code}, 502);
+        if (!t) return json({error: d.message || 'no route', code: d.code, status: r.status, detail: d}, 502);
         const p = t.path, step = Math.max(1, Math.floor(p.length / 400));     // 그림용으로 점 수 줄임
         return json({distance: t.summary.distance, duration: t.summary.duration, path: p.filter((_, i) => i % step === 0 || i === p.length - 1)});
       }
@@ -41,6 +43,7 @@ export default {
         if (!r.ok) return json({error: 'map ' + r.status, detail: await r.text()}, 502);
         return new Response(r.body, {headers: {...cors, 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400'}});
       }
+      if (u.pathname === '/check') return json({id: ID ? ID.length + '자' : '없음', secret: SECRET ? SECRET.length + '자' : '없음'});
       return json({ok: true, use: ['/geo?q=', '/route?s=&g=', '/map?center=&level=&w=&h=']});
     } catch (e) { return json({error: String(e)}, 500); }
   }

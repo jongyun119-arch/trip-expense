@@ -327,6 +327,8 @@ select.in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xml
 .g-page>span{display:block;font-size:8.5px;color:var(--sub);margin-top:8px}
 .g-rc{border:1px dashed var(--b200);border-radius:6px;padding:8px;font-size:9.5px;margin-bottom:6px;display:flex;flex-direction:column;gap:2px}.g-rc em{font-style:normal;font-weight:800;color:var(--ink)}
 .g-sg{position:absolute;right:10px;bottom:8px;font-style:italic;font-size:10px;color:var(--navy);border-bottom:1px solid var(--navy)}
+.extbar{position:sticky;top:0;z-index:250;display:flex;align-items:center;gap:8px;background:#FFE9E3;color:#8a2c1b;padding:9px 12px;font-size:12.5px;font-weight:600;line-height:1.4;box-shadow:0 4px 10px -8px rgba(0,0,0,.3)}
+.extbar span{flex:1}.extbar button{flex:none;border:0;background:var(--coral);color:#fff;font:inherit;font-weight:800;border-radius:999px;padding:7px 12px}
 </style></head>
 <body><main class="wrap" id="app"></main><nav class="bar" id="bar"></nav><div id="print"></div>
 <script>'use strict';
@@ -1939,6 +1941,24 @@ function toast(m){ const d = document.createElement('div'); d.className = 'toast
 
 /* 시험용 */
 window.__trvm = {S:() => S, calcAll, calcTrip, buildPdf, buildXlsx, buildReceiptPdf, showOut, previewPdf, set:(s) => { S = s; save(); route(); }};
+/* 카카오톡 등 앱 안 브라우저: 설치가 안 되므로 기본 브라우저(크롬·사파리)로 다시 열기 */
+const UA = navigator.userAgent, IN_KAKAO = /KAKAOTALK/i.test(UA), IN_APP = IN_KAKAO || /NAVER\(inapp|; wv\)|Instagram|FBAN|FBAV|Line\//i.test(UA);
+function openExternal(){
+  const url = location.href;
+  if (IN_KAKAO) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+  else if (/Android/i.test(UA)) location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+}
+function inAppBanner(){
+  if (!IN_APP || document.querySelector('.extbar')) return;
+  const d = document.createElement('div'); d.className = 'extbar';
+  d.innerHTML = `<span>${IN_KAKAO ? '카카오톡' : '앱'} 안에서 열려 있어 설치·파일 저장이 안 될 수 있어요.</span><button type="button" id="extGo">${/iPhone|iPad/i.test(UA) ? '사파리로 열기' : '크롬으로 열기'}</button>`;
+  document.body.prepend(d);
+  d.querySelector('#extGo').onclick = () => { openExternal(); setTimeout(() => toast('안 열리면 오른쪽 위 ⋮(또는 아래 공유) 메뉴에서 ‘다른 브라우저로 열기’를 눌러 주세요'), 1200); };
+}
+if (IN_APP && !matchMedia('(display-mode: standalone)').matches) {
+  if (IN_KAKAO && !sessionStorage.getItem('trvm-ext')) { sessionStorage.setItem('trvm-ext', '1'); openExternal(); }
+  if (document.body) inAppBanner(); else addEventListener('DOMContentLoaded', inAppBanner);
+}
 /* 홈 화면에 앱처럼 설치 */
 let installEvt = null;
 const INST_LINK = /[?&]install\b/.test(location.search);   // 설치 링크(…/trip-expense/?install)로 열면 설치 안내를 바로 띄움
@@ -1948,13 +1968,14 @@ function installSheet(){
   const ov = document.createElement('div'); ov.className = 'sigov instov';
   ov.innerHTML = `<div class="sigbox"><div class="sigt">출장비 정산 도우미 설치</div>
     ${installEvt ? `<p class="hint" style="margin:6px 0 12px">아래 버튼을 누르면 홈 화면에 아이콘이 생겨요. 다음부터 아이콘으로 바로 열면 돼요.</p><button class="btn pri block" id="instGo">지금 설치하기</button>`
-      : kakao ? `<p class="hint" style="margin:6px 0 12px">카카오톡·네이버 앱 안에서는 설치가 안 돼요. 오른쪽 위(또는 아래) <b>⋮</b> 메뉴에서 <b>다른 브라우저로 열기</b>(크롬·사파리)를 누른 뒤 다시 설치해 주세요.</p>`
+      : kakao ? `<p class="hint" style="margin:6px 0 12px">카카오톡·네이버 앱 안에서는 설치가 안 돼요. 오른쪽 위(또는 아래) <b>⋮</b> 메뉴에서 <b>다른 브라우저로 열기</b>(크롬·사파리)를 누른 뒤 다시 설치해 주세요.</p><button class="btn pri block" id="instExt" style="margin-bottom:8px">크롬·사파리로 열기</button>`
       : ios ? `<p class="hint" style="margin:6px 0 12px">사파리 아래쪽 <b>공유</b> 버튼 → <b>홈 화면에 추가</b> → <b>추가</b>를 누르면 아이콘이 생겨요.</p>`
       : `<p class="hint" style="margin:6px 0 12px">설치 버튼이 준비되는 중이에요. 잠시 뒤에도 안 보이면 ${samsung ? '삼성 인터넷 아래 <b>≡</b> 메뉴 → <b>현재 페이지 추가</b> → <b>홈 화면</b>' : '크롬 오른쪽 위 <b>⋮</b> 메뉴 → <b>홈 화면에 추가</b>(또는 <b>설치</b>)'}를 눌러 주세요.</p>`}
     <button class="btn ghost block" id="instClose">그냥 쓸게요</button></div>`;
   document.body.appendChild(ov);
   ov.onclick = async e => {
     if (e.target.id === 'instGo' && installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(()=>({})); installEvt = null; ov.remove(); if (r.outcome === 'accepted') toast('설치했어요. 홈 화면 아이콘으로 열어 주세요'); route(); }
+    if (e.target.id === 'instExt') openExternal();
     if (e.target.id === 'instClose') { ov.remove(); history.replaceState(null, '', location.pathname + location.hash); }
   };
 }
@@ -2006,7 +2027,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220031444';
+const BUILD = '20261220032535';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

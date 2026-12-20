@@ -325,7 +325,12 @@ const OFFICES = [{"name":"본부","addr":"울산광역시 중구 종가로 345",
 const myOffice = () => OFFICES.find(o => o.name === S.profile.office) || OFFICES[0];
 const isMainOffice = () => myOffice().name === '본부';
 const officeLabel = (o = myOffice()) => '한국산업인력공단 ' + o.name;
-function workSt(){ if (isMainOffice() || myOffice().name === '울산지사') return '울산'; const o = myOffice(); const n = nearSt([o.lat, o.lng]), h = n.find(x => ST_HUB.includes(x.n) && x.km <= 15); return (h || n[0] || {}).n || '울산'; }
+// 근무처별 KTX 기본 출발역(KTX가 서는 주요 역만, 2026-12-20 사용자 기준). 제주는 항공이라 비워 둠
+const OFFICE_ST = {'본부':'울산','울산지사':'울산','서울지역본부':'서울','서울서부지사':'서울','서울남부지사':'서울','서울강남지사':'수서','경기북부지사':'서울','경기동부지사':'수서',
+  '경인지역본부':'광명','인천지사':'광명','경기서부지사':'광명','경기남부지사':'천안아산','강원지사':'원주','강원동부지사':'강릉','부산지역본부':'부산','부산남부지사':'부산',
+  '경남지사':'창원중앙','경남서부지사':'진주','대구지역본부':'동대구','경북지사':'안동','경북동부지사':'포항','경북서부지사':'김천구미','광주지역본부':'광주송정','전북지사':'전주',
+  '전북서부지사':'익산','전남지사':'순천','전남서부지사':'목포','제주지사':'','대전지역본부':'대전','충북지사':'오송','충남지사':'천안아산','세종지사':'오송','충북북부지사':'충주'};
+function workSt(){ const n = myOffice().name; return n in OFFICE_ST ? OFFICE_ST[n] : '울산'; }
 const CAR_ROUTES = {
   station:{label:'공단본부↔울산역', km:40, map:'maps/route-station.jpg', mapLabel:'네이버 지도 자동차 길찾기: 공단 본부 주차장 → 울산역, 편도 20km'},
   air:{label:'공단본부↔울산공항', km:14, map:'maps/route-air.jpg', mapLabel:'네이버 지도 자동차 길찾기: 공단 본부 주차장 → 울산공항, 편도 7.0km'}, other:{label:'직접 입력', km:0}};
@@ -1190,7 +1195,7 @@ function renderMe(){
   <section class="card">
     <label class="f"><span>성명 <b class="reqmark">필수</b></span><input class="in" data-p="name" value="${esc(P.name)}" autocomplete="name"></label>
     <label class="f"><span>근무처(본부·지사) <b class="reqmark">필수</b></span><select class="in" data-p="office"><option value="">본부·지사 고르기</option>${OFFICES.map(o => `<option value="${esc(o.name)}" ${P.office === o.name ? 'selected' : ''}>${esc(o.name === '본부' ? '본부(울산)' : o.name)}</option>`).join('')}</select></label>
-    <p class="hint" id="offAddr">${P.office ? `${esc(myOffice().addr)} · 자가용 출발지와 기본 출발역(${esc(workSt())})으로 써요.` : '근무처 주소가 자가용 출발지와 기본 출발역이 돼요(공단 홈페이지 기준).'}</p>
+    <p class="hint" id="offAddr">${P.office ? `${esc(myOffice().addr)} · 자가용 출발지와 KTX 기본 출발역(${esc(workSt() || '없음')})으로 써요.` : '근무처 주소가 자가용 출발지와 기본 출발역이 돼요(공단 홈페이지 기준).'}</p>
     <label class="f"><span>소속(부서) <b class="reqmark">필수</b></span><input class="in" data-p="dept" value="${esc(P.dept)}" placeholder="예: 지역산업지원부"></label>
     <div class="row2">
       <label class="f"><span>직위 <b class="reqmark">필수</b></span><input class="in" data-p="pos" value="${esc(P.pos)}" placeholder="예: 과장"></label>
@@ -1217,7 +1222,7 @@ function renderMe(){
   const D = {}; let dirty = false;
   $$('[data-p]').forEach(el => el.addEventListener('input', () => { const k = el.dataset.p; D[k] = k === 'ded' ? num(el.value) : el.value; dirty = true; if (el.classList.contains('need') && el.value.trim()) el.classList.remove('need'); }));
   $$('[data-p]').forEach(el => { if (el.tagName === 'SELECT') el.addEventListener('change', () => { D[el.dataset.p] = el.value; dirty = true; if (el.value) el.classList.remove('need');
-    if (el.dataset.p === 'office') { const o = OFFICES.find(x => x.name === el.value); const h = $('#offAddr'); if (h && o) { const keep = S.profile.office; S.profile.office = o.name; h.textContent = `${o.addr} · 자가용 출발지와 기본 출발역(${workSt()})으로 써요.`; S.profile.office = keep; } } }); });
+    if (el.dataset.p === 'office') { const o = OFFICES.find(x => x.name === el.value); const h = $('#offAddr'); if (h && o) { const keep = S.profile.office; S.profile.office = o.name; h.textContent = `${o.addr} · 자가용 출발지와 KTX 기본 출발역(${workSt() || '없음'})으로 써요.`; S.profile.office = keep; } } }); });
   $('#meSave').onclick = () => {
     const req = [['name','성명'],['office','근무처'],['dept','소속'],['pos','직위']];
     const val = k => String(k in D ? D[k] : (P[k] || '')).trim();
@@ -1959,7 +1964,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220025729';
+const BUILD = '20261220030132';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

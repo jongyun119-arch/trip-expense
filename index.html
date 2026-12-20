@@ -287,6 +287,8 @@ select.in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xml
 .pvbody{flex:1;overflow:auto;padding:12px 10px 40px;text-align:center;-webkit-overflow-scrolling:touch}
 .pvpage{margin:0 auto 14px;display:inline-block}.pvpage canvas{display:block;background:#fff;box-shadow:0 6px 18px -10px rgba(0,30,80,.5)}
 .pvnum{font-size:12px;color:var(--sub);margin-top:4px}
+.evgo{display:flex;width:max-content;margin-top:8px}
+.unit.wide .in{padding-right:70px}
 </style></head>
 <body><main class="wrap" id="app"></main><nav class="bar" id="bar"></nav><div id="print"></div>
 <script>'use strict';
@@ -304,6 +306,7 @@ const OPINET_URL = 'https://www.opinet.co.kr/user/dopospdrg/dopOsPdrgSelect.do';
 const FUEL_DATA_URL = 'data/fuel.json';      // 깃허브 Actions가 매일 쌓는 전국 평균 유가
 const PER_DIEM = 25000, MEAL = 25000, PARK_DAY = 9100, PARK_DAYS = 2, BRT_CAP = 1700, FRIEND_NIGHT = 20000;
 const CAP = {seoul:100000, metro:80000, other:70000};
+const EV_URL = 'https://ev.or.kr/nportal/main.do';
 const EV_FEE = 324.4;   // 환경부 무공해차 통합누리집 공공 급속충전 요금(50kW급, 원/kWh), 별표5 '누리집 충전요금 적용'
 const METROS = ['부산','대구','인천','광주','대전','울산'];
 const FUEL = {
@@ -1259,10 +1262,10 @@ function renderTrip(id){
     </div>
     ${carMapHtml(t)}
     <div class="row2">
-      <label class="f"><span>가는 날(${md(t.start)}) ${fu.ev ? '충전요금' : '유가'}</span><div class="unit"><input class="in ${num(t.car.p1) ? '' : 'need'}" inputmode="decimal" data-k="car.p1" value="${esc(t.car.p1)}"><i>${fu.ev ? (fu.u === 'km/kg' ? '원/kg' : '원/kWh') : '원/ℓ'}</i></div></label>
-      <label class="f"><span>오는 날(${md(t.end)}) ${fu.ev ? '충전요금' : '유가'}</span><div class="unit"><input class="in ${num(t.car.p2) ? '' : 'need'}" inputmode="decimal" data-k="car.p2" value="${esc(t.car.p2)}"><i>${fu.ev ? (fu.u === 'km/kg' ? '원/kg' : '원/kWh') : '원/ℓ'}</i></div></label>
+      <label class="f"><span>가는 날(${md(t.start)}) ${fu.ev ? '충전요금' : '유가'}</span><div class="unit${fu.ev ? ' wide' : ''}"><input class="in ${num(t.car.p1) ? '' : 'need'}" inputmode="decimal" data-k="car.p1" value="${esc(t.car.p1)}"><i>${fu.ev ? (fu.u === 'km/kg' ? '원/kg' : '원/kWh') : '원/ℓ'}</i></div></label>
+      <label class="f"><span>오는 날(${md(t.end)}) ${fu.ev ? '충전요금' : '유가'}</span><div class="unit${fu.ev ? ' wide' : ''}"><input class="in ${num(t.car.p2) ? '' : 'need'}" inputmode="decimal" data-k="car.p2" value="${esc(t.car.p2)}"><i>${fu.ev ? (fu.u === 'km/kg' ? '원/kg' : '원/kWh') : '원/ℓ'}</i></div></label>
     </div>
-    <p class="hint" id="fuelHint">${t.car.fuel === 'LPG' ? lpgHint(t) : fu.ev ? '전기·수소차는 환경부 무공해차 통합누리집(ev.or.kr)의 그날 충전요금을 넣어 주세요.' : `오피넷 전국 평균 ${fu.pn} 가격이에요. 자동으로 채워지지 않으면 <a href="${OPINET_URL}" target="_blank" rel="noopener">오피넷</a>에서 확인해 넣어 주세요.`}</p>
+    <p class="hint" id="fuelHint">${t.car.fuel === 'LPG' ? lpgHint(t) : fu.ev ? evHint(t.car.fuel === '전기' && (t.car.auto1 || t.car.auto2)) : `오피넷 전국 평균 ${fu.pn} 가격이에요. 자동으로 채워지지 않으면 <a href="${OPINET_URL}" target="_blank" rel="noopener">오피넷</a>에서 확인해 넣어 주세요.`}</p>
     <div class="row3">
       <label class="f"><span>주차비</span><div class="won"><input class="in${autoCls(t.car,'parking')}" inputmode="numeric" data-k="car.parking" value="${t.car.parking ? won(t.car.parking) : ''}"></div></label>
       <label class="f"><span>통행료(가는 날)</span><div class="won"><input class="in${autoCls(t.car,'toll1')}" inputmode="numeric" data-k="car.toll1" value="${t.car.toll1 ? won(t.car.toll1) : ''}"></div></label>
@@ -1454,6 +1457,10 @@ async function runOcr(t, path, ids){
   } catch(e) { console.error(e); OCRMSG[path] = {html:`자동 인식을 하지 못했어요(${esc(e.message || e)}). 인터넷 연결을 확인하거나 직접 넣어 주세요.`, cls:'warn'}; }
   if (CUR === t && location.hash === '#trip/' + t.id) keepScroll(() => renderTrip(t.id));
 }
+function evHint(auto){
+  return `${auto ? `환경부 무공해차 통합누리집의 공공 급속충전 요금(50kW급) ${EV_FEE}원/kWh를 자동으로 넣었어요. ` : '환경부 무공해차 통합누리집의 그날 충전요금을 넣어 주세요. '}<b>실제 이용한 충전기 요금은 누리집에서 직접 확인하는 것을 권장해요.</b> 다르면 칸에서 고쳐 주세요.
+    <a class="btn sec sm evgo" href="${EV_URL}" target="_blank" rel="noopener">무공해차 통합누리집 바로가기 ↗</a>`;
+}
 async function autoFuel(t){
   if (t.transport !== '자가용') return;
   const fu = FUEL[t.car.fuel] || {}; if (fu.ev && t.car.fuel !== '전기') return;
@@ -1462,7 +1469,7 @@ async function autoFuel(t){
   if (p1 && (!num(t.car.p1) || t.car.auto1)) { t.car.p1 = p1; t.car.auto1 = true; ch = true; }
   if (p2 && (!num(t.car.p2) || t.car.auto2)) { t.car.p2 = p2; t.car.auto2 = true; ch = true; }
   const h = $('#fuelHint');
-  if (h && fu.ev && (t.car.auto1 || t.car.auto2)) h.innerHTML = `환경부 무공해차 통합누리집의 공공 급속충전 요금(50kW급) ${EV_FEE}원/kWh를 넣었어요. 다른 충전기를 썼다면 고쳐 주세요.`;
+  if (h && fu.ev && (t.car.auto1 || t.car.auto2)) h.innerHTML = evHint(true);
   else if (h && (t.car.auto1 || t.car.auto2)) h.innerHTML = `오피넷 전국 평균 ${FUEL[t.car.fuel].pn} 가격을 자동으로 넣었어요${FUELDB && FUELDB.updated ? `(자료 ${esc(FUELDB.updated)} 기준)` : ''}. 고칠 수 있어요.`;
   if (ch) { save(); const a = $('[data-k="car.p1"]'), b = $('[data-k="car.p2"]'); if (a) { a.value = t.car.p1; a.classList.remove('need'); } if (b) { b.value = t.car.p2; b.classList.remove('need'); } refreshTrip(); }
 }
@@ -1908,7 +1915,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220022219';
+const BUILD = '20261220022322';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

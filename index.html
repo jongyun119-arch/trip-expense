@@ -270,6 +270,7 @@ select.in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xml
 .retbtn{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:-2px 0 12px;padding:10px;border:1.5px dashed #9fd3f2;border-radius:16px;background:#EAF6FD;color:var(--navy);font:inherit;cursor:pointer}
 .retbtn b{font-size:14.5px}.retbtn span{font-size:12px;color:var(--sub)}
 .retbtn{margin:10px 0 12px}
+.camtips{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink);line-height:1.6}.camtips li{margin:2px 0}
 </style></head>
 <body><main class="wrap" id="app"></main><nav class="bar" id="bar"></nav><div id="print"></div>
 <script>'use strict';
@@ -719,9 +720,10 @@ async function autoRead(t, path, ids, onMsg){
   if (m0) for (const [i, id] of ids.entries()) {   // 연한 글자를 위해 대비를 높여 한 번 더 읽고, 두 판독을 합쳐 씀
     const t2 = await readFileText(id, onMsg, true); if (t2) texts[i] = texts[i] + '\n\u0001\n' + t2; }
   const all = texts.join('\n');
-  const msgs = [], filled = [];
+  const msgs = [], filled = [], same = [];
   const put = (obj, k, v, label, fmt) => { if (v == null || v === '' || v === 0) return;
     const cur = obj[k]; if (cur == null || cur === '' || (typeof cur === 'number' && !cur) || (k === 'paid' && !num(cur)) || (obj._auto && obj._auto[k])) { obj[k] = v; (obj._auto = obj._auto || {})[k] = true; filled.push(label); }
+    else if (String(cur) === String(v) || (num(cur) && num(cur) === num(v))) same.push(label);
     else if (String(cur) !== String(v) && num(cur) !== num(v)) msgs.push(`${label}: 영수증은 ${fmt ? fmt(v) : v}, 입력값은 ${fmt ? fmt(cur) : cur}`); };
   const m = path.match(/^(fares|stays)\.(\d+)\.(\w+)$/);
   if (m && m[1] === 'fares') {
@@ -753,7 +755,7 @@ async function autoRead(t, path, ids, onMsg){
     if (park) put(c, 'parking', park, '주차비', v => won(v) + '원');
     for (const r of tolls) { const k = r.date && r.date === t.end && t.end !== t.start ? 'toll2' : 'toll1'; put(c, k, num(c[k]) && !(c._auto && c._auto[k]) ? r.amount : r.amount, k === 'toll2' ? '통행료(오는 날)' : '통행료(가는 날)', v => won(v) + '원'); }
   }
-  return {filled, msgs, empty: !all.replace(/\s/g,'').length};
+  return {filled, msgs, same, empty: !all.replace(/\s/g,'').length};
 }
 
 /* =========================================================
@@ -1373,8 +1375,9 @@ async function runOcr(t, path, ids){
     else if (m.status === 'recognizing text') st(`<span class="spin"></span>영수증을 읽는 중이에요 ${Math.round((m.progress||0)*100)}%`); };
   try {
     const r = await autoRead(t, path, ids, onMsg); save();
-    const html = r.filled.length ? `<b>자동으로 채웠어요:</b> ${r.filled.join(', ')}. 영수증과 맞는지 확인해 주세요.` : r.empty ? '글자를 찾지 못했어요. 밝은 곳에서 영수증 전체가 보이게 다시 찍거나 직접 넣어 주세요.' : '읽은 값이 없거나 이미 넣은 값과 같아요. 필요하면 직접 고쳐 주세요.';
-    OCRMSG[path] = {html: html + (r.msgs.length ? `<ul>${r.msgs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''), cls: r.filled.length ? 'ok' : 'warn'};
+    const sameTxt = r.same && r.same.length ? `${r.filled.length ? ' ' : ''}이미 넣은 값(${r.same.join(', ')})은 영수증과 같아요.` : '';
+    const html = r.filled.length ? `<b>자동으로 채웠어요:</b> ${r.filled.join(', ')}. 영수증과 맞는지 확인해 주세요.${sameTxt}` : r.same && r.same.length ? `<b>영수증을 읽었어요.</b>${sameTxt}` : r.empty ? '글자를 찾지 못했어요. 밝은 곳에서 영수증 전체가 보이게 다시 찍거나 직접 넣어 주세요.' : '읽은 값이 없거나 이미 넣은 값과 같아요. 필요하면 직접 고쳐 주세요.';
+    OCRMSG[path] = {html: html + (r.msgs.length ? `<ul>${r.msgs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''), cls: r.filled.length || (r.same && r.same.length) ? (r.msgs.length ? 'warn' : 'ok') : 'warn'};
   } catch(e) { console.error(e); OCRMSG[path] = {html:`자동 인식을 하지 못했어요(${esc(e.message || e)}). 인터넷 연결을 확인하거나 직접 넣어 주세요.`, cls:'warn'}; }
   if (CUR === t && location.hash === '#trip/' + t.id) keepScroll(() => renderTrip(t.id));
 }
@@ -1774,6 +1777,21 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'instBtn' && installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(()=>{}); installEvt = null; route(); }
   if (e.target.id === 'instNo') { localStorage.setItem('trvm-noinst', '1'); route(); }
 });
+/* 사진 촬영 첨부: 촬영 상태에 따라 인식이 안 될 수 있다는 안내(다음부터 보지 않기 전까지) */
+document.addEventListener('click', e => {
+  if (e.target.tagName === 'INPUT') return;   // 라벨이 넘겨준 클릭·안내 창에서 연 촬영은 그대로
+  const lab = e.target.closest('label.att.cam'); if (!lab || localStorage.getItem('trvm-camtip')) return;
+  const inp = lab.querySelector('input[type=file]'); if (!inp) return; e.preventDefault();
+  const ov = document.createElement('div'); ov.className = 'sigov';
+  ov.innerHTML = `<div class="sigbox"><div class="sigt">사진으로 첨부하기 전에</div>
+    <p class="hint" style="margin:6px 0 8px">촬영한 영수증은 <b>촬영 상태에 따라 날짜·금액 등 정보가 인식되지 않거나 잘못 읽힐 수 있어요.</b> 자동으로 채워진 값은 꼭 영수증과 맞춰 확인해 주세요.</p>
+    <ul class="camtips"><li>영수증을 평평하게 펴고, 화면에 영수증만 꽉 차게 위에서 바로 찍어 주세요.</li><li>그늘이나 조명 반사가 없는 밝은 곳에서 찍어 주세요.</li><li>코레일·SRT·호텔 인보이스처럼 화면이나 PDF로 받을 수 있는 영수증은 캡처나 PDF로 넣는 게 더 정확해요.</li></ul>
+    <label class="chk" style="margin:10px 0 4px"><input type="checkbox" id="camNo"> 다음부터 보지 않기</label>
+    <div class="row2" style="margin-top:8px"><button class="btn sec" id="camX">취소</button><button class="btn pri" id="camGo">확인하고 촬영</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#camX').onclick = () => ov.remove();
+  ov.querySelector('#camGo').onclick = () => { if (ov.querySelector('#camNo').checked) localStorage.setItem('trvm-camtip', '1'); ov.remove(); inp.click(); };
+}, true);
 function resumeAsk(){
   if (INST_LINK) { setTimeout(installSheet, 600); return; }
   if (!S.trips.length || sessionStorage.getItem('trvm-asked')) return; sessionStorage.setItem('trvm-asked', '1');
@@ -1792,7 +1810,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220012336';
+const BUILD = '20261220013148';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

@@ -275,6 +275,7 @@ select.in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xml
 .camtips{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink);line-height:1.6}.camtips li{margin:2px 0}
 
 .reqmark{font-size:11px;font-weight:700;color:var(--coral);background:#FFE9E3;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
+.foot .disc{display:inline-block;margin-top:4px;font-size:11.5px;line-height:1.5}
 </style></head>
 <body><main class="wrap" id="app"></main><nav class="bar" id="bar"></nav><div id="print"></div>
 <script>'use strict';
@@ -1091,7 +1092,7 @@ function renderHome(){
     <button class="btn sec block" data-go="guide" style="margin-top:10px">사용방법 보기</button>
   </section>
   ${installCard()}
-  <p class="foot">입력한 내용과 첨부한 영수증은 이 휴대폰 브라우저에만 저장돼요.<br><span class="credit">&lt;Produced by Jang Jongyun with Claude AI&gt;</span><br>
+  <p class="foot">입력한 내용과 첨부한 영수증은 이 휴대폰 브라우저에만 저장됩니다.<br><span class="disc">이 앱은 개인이 만든 업무 보조 도구로, 한국산업인력공단의 공식 서비스가 아닙니다. 계산 결과는 참고용이며, 최종 지급 여부와 금액은 담당 부서의 검토와 결재에 따릅니다.</span><br><span class="credit">&lt;Produced by Jang Jongyun with Claude AI&gt;</span><br>
     <button class="btn ghost sm" id="resetAll">전체 지우고 새로 시작</button></p>`;
   bar(S.trips.length ? `<div class="sum">합계 (${S.trips.length}건)<b>${won(A.total)}원</b></div><button class="btn pri" data-go="result">정보입력 완료</button>` : '');
   $('#addTrip').onclick = () => { const t = newTrip(); S.trips.push(t); save(); go('trip/' + t.id); };
@@ -1828,7 +1829,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220020230';
+const BUILD = '20261220020904';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

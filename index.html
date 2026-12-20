@@ -1944,9 +1944,11 @@ window.__trvm = {S:() => S, calcAll, calcTrip, buildPdf, buildXlsx, buildReceipt
 /* 카카오톡 등 앱 안 브라우저: 설치가 안 되므로 기본 브라우저(크롬·사파리)로 다시 열기 */
 const UA = navigator.userAgent, IN_KAKAO = /KAKAOTALK/i.test(UA), IN_APP = IN_KAKAO || /NAVER\(inapp|; wv\)|Instagram|FBAN|FBAV|Line\//i.test(UA);
 function openExternal(){
-  const url = location.href;
-  if (IN_KAKAO) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
-  else if (/Android/i.test(UA)) location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+  // 넘어간 브라우저에서 설치 창이 바로 뜨도록 ?install을 붙임
+  const u = new URL(location.href); u.hash = ''; u.searchParams.set('install', ''); const url = u.href.replace('install=', 'install');
+  // 안드로이드: 기본 브라우저(삼성 인터넷 등) 말고 크롬을 지정해서 엶. 아이폰: 카카오톡 '외부 브라우저로 열기'(사파리)
+  if (/Android/i.test(UA)) location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+  else if (IN_KAKAO) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
 }
 function inAppBanner(){
   if (!IN_APP || document.querySelector('.extbar')) return;
@@ -2027,7 +2029,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220032535';
+const BUILD = '20261220033158';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

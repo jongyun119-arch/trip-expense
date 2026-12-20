@@ -277,6 +277,16 @@ select.in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xml
 .reqmark{font-size:11px;font-weight:700;color:var(--coral);background:#FFE9E3;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
 .foot .disc{display:inline-block;margin-top:4px;font-size:11.5px;line-height:1.5;word-break:keep-all}
 .gdisc{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:var(--b50);border:1px solid var(--b200);font-size:12.5px;line-height:1.6;color:var(--sub);word-break:keep-all;text-align:center}
+.rulelink{color:var(--navy);font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.rulecard h2 .side{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--sub)}
+.rulecard ul{margin:0;padding-left:18px;font-size:14px;line-height:1.65;color:#2b3a55;word-break:keep-all}
+.rulecard li+li{margin-top:4px}
+.pview{position:fixed;inset:0;z-index:300;background:#e9eef5;display:flex;flex-direction:column}
+.pvtop{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;box-shadow:0 4px 12px -8px rgba(0,54,134,.4)}
+.pvtop b{flex:1;font-size:14px;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvbody{flex:1;overflow:auto;padding:12px 10px 40px;text-align:center;-webkit-overflow-scrolling:touch}
+.pvpage{margin:0 auto 14px;display:inline-block}.pvpage canvas{display:block;background:#fff;box-shadow:0 6px 18px -10px rgba(0,30,80,.5)}
+.pvnum{font-size:12px;color:var(--sub);margin-top:4px}
 </style></head>
 <body><main class="wrap" id="app"></main><nav class="bar" id="bar"></nav><div id="print"></div>
 <script>'use strict';
@@ -1055,6 +1065,7 @@ function route(){ const h = location.hash.slice(1); const [v, id] = h.split('/')
   if (v === 'me') return renderMe();
   if (v === 'fare') return renderFare();
   if (v === 'guide') return renderGuide();
+  if (v === 'rules') return renderRules();
   renderHome(); }
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0,0); });
 const go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
@@ -1064,7 +1075,7 @@ function bar(html){ $('#bar').innerHTML = html ? `<div class="in2">${html}</div>
 /* ---------- 첫 화면 ---------- */
 function renderHome(){
   const A = calcAll(), P = S.profile;
-  const meOk = P.name && P.dept;
+  const meOk = P.name && P.dept && P.pos;
   app().innerHTML = `
   <header class="hero">
     <img class="logo" src="data:image/webp;base64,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" alt="한국산업인력공단">
@@ -1094,7 +1105,7 @@ function renderHome(){
     <button class="btn sec block" data-go="guide" style="margin-top:10px">사용방법 보기</button>
   </section>
   ${installCard()}
-  <p class="foot">입력한 내용과 첨부한 영수증은 이 휴대폰 브라우저에만 저장됩니다.<br><span class="disc">이 앱은 개인이 만든 업무 보조 도구로, 한국산업인력공단의 공식 서비스가 아닙니다. 계산 결과는 참고용이며, 최종 지급 여부와 금액은 담당 부서의 검토와 결재에 따릅니다.</span><br><span class="credit">&lt;Produced by Jang Jongyun with Claude AI&gt;</span><br>
+  <p class="foot">입력한 내용과 첨부한 영수증은 이 휴대폰 브라우저에만 저장됩니다.<br><span class="disc">이 앱은 개인이 만든 업무 보조 도구로, 한국산업인력공단의 공식 서비스가 아닙니다. 계산 결과는 참고용이며, 최종 지급 여부와 금액은 담당 부서의 검토와 결재에 따릅니다. <a class="rulelink" href="#rules">[적용규정 확인하기]</a></span><br><span class="credit">&lt;Produced by Jang Jongyun with Claude AI&gt;</span><br>
     <button class="btn ghost sm" id="resetAll">전체 지우고 새로 시작</button></p>`;
   bar(S.trips.length ? `<div class="sum">합계 (${S.trips.length}건)<b>${won(A.total)}원</b></div><button class="btn pri" data-go="result">정보입력 완료</button>` : '');
   $('#addTrip').onclick = () => { const t = newTrip(); S.trips.push(t); save(); go('trip/' + t.id); };
@@ -1106,6 +1117,47 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
   const tr = e.target.closest('[data-trip]'); if (tr) go('trip/' + tr.dataset.trip);
 });
+
+
+/* ---------- 적용 규정 ---------- */
+function renderRules(){
+  const fu = Object.entries(FUEL).map(([k, f]) => `${k} ${f.eff}${f.u}`).join(', ');
+  const R = [
+    ['일비·식비', '여비규칙 별표1, 제17조', [
+      `일비 1일 ${won(PER_DIEM)}원, 식비 1일 ${won(MEAL)}원(4·5호 기준)`,
+      '공용차량을 이용한 날은 일비 1/2',
+      '교육 출장은 가는 날·오는 날을 뺀 중간일 일비 1/2',
+      `출장 중 식사를 제공받으면 1식마다 공제(기본 ${won(S.profile.ded || 8340)}원, 내 정보에서 변경)`]],
+    ['운임', '여비규칙 별표1', [
+      '실제 낸 운임(실비) 청구',
+      'KTX 등 철도는 일반실 기준. 특실을 탔다면 같은 구간 일반실 정가까지만',
+      '항공은 이코노미, 선박은 2등급 기준',
+      '출장 전날 이동·출장 뒤 귀가 운임도 사유가 맞으면 청구',
+      `세종(오송역) 출장의 오송역↔세종 BRT 버스는 ${won(BRT_CAP)}원까지`]],
+    ['숙박비', '여비규칙 별표1, 제17조', [
+      `1박 상한: 서울 ${won(CAP.seoul)}원, 광역시 ${won(CAP.metro)}원, 그 밖의 지역 ${won(CAP.other)}원(4·5호 기준)`,
+      '카드 결제액 기준 실비, 카드 영수증과 인보이스를 함께 제출',
+      '부득이하게 상한을 넘으면 초과지출 사유서를 내고 상한의 130%까지(제17조 제2항)',
+      `친지 집 등에 묵으면 1박 ${won(FRIEND_NIGHT)}원`]],
+    ['근무지내 출장', '여비규칙 별표1의3', [
+      '같은 시·군 안이거나 왕복 12km 미만인 출장',
+      '4시간 이상 20,000원, 4시간 미만 10,000원',
+      '공용차량을 이용하면 4시간 이상 10,000원, 4시간 미만 미지급']],
+    ['자가용', '여비규칙 제16조, 별표5', [
+      '연료비 = 왕복거리 × 유가 ÷ 연비, 10원 미만 버림',
+      '유가는 오피넷 전국 주유소 평균판매가격(가는 날·오는 날)',
+      `연비: ${fu}`,
+      `주차비는 실비로 1일 ${won(PARK_DAY)}원까지, 첫날·마지막 날분(최대 ${PARK_DAYS}일)`,
+      '통행료는 영수증 실비']],
+    ['정산', '여비규칙, 별표6', [
+      '출장이 끝난 다음 날부터 1주 안에 정산',
+      '카드 매출전표 등 지출 증빙을 함께 제출']]];
+  app().innerHTML = `
+  <div class="top"><button class="back" onclick="history.back()" aria-label="뒤로">‹</button><h1>적용 규정</h1></div>
+  <section class="card"><p class="hint" style="margin:0">이 앱이 계산에 적용하는 한국산업인력공단 여비규칙(2023. 5. 2. 개정)과 별표의 주요 기준이에요. 요약이므로 실제 정산은 규정 원문과 담당 부서의 판단을 따릅니다.</p></section>
+  ${R.map(([h, src, items]) => `<section class="card rulecard"><h2>${h}<span class="side">${src}</span></h2><ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}`;
+  bar(`<button class="btn sec block" onclick="history.back()">돌아가기</button>`);
+}
 
 /* ---------- 내 정보 ---------- */
 function renderMe(){
@@ -1486,11 +1538,32 @@ function renderResult(){
 function showOut(f){
   const box = $('#pdfOut'); if (!box) return;
   box.innerHTML = `<div class="outbox"><div class="fname"><b>${esc(f.name)}</b><span>${(f.size/1048576).toFixed(1)}MB${f.pages ? ` · ${f.pages}쪽` : ''}</span></div>
-    <div class="row2"><button class="btn sec" id="dlPdf">다운로드</button><button class="btn pri" id="mailPdf">이메일로 보내기</button></div>
+    <button class="btn sec block" id="pvPdf" style="margin-bottom:8px">미리보기</button><div class="row2"><button class="btn sec" id="dlPdf">다운로드</button><button class="btn pri" id="mailPdf">이메일로 보내기</button></div>
     <p class="hint" id="mailHint">이메일로 보내기를 누르면 휴대폰의 공유 창이 열려요. 메일 앱(Gmail, 네이버 메일 등)을 고르면 파일이 첨부된 새 메일이 열려요.</p></div>`;
+  $('#pvPdf').onclick = () => previewPdf(f);
   $('#dlPdf').onclick = () => download([f]);
   $('#mailPdf').onclick = () => mailFile(f);
   window.__trvmLast = f;
+}
+async function previewPdf(f){
+  const ov = document.createElement('div'); ov.className = 'pview';
+  ov.innerHTML = `<div class="pvtop"><b>${esc(f.name)}</b><button class="btn sec sm" id="pvClose">닫기</button></div><div class="pvbody"><p class="hint" id="pvMsg">미리보기를 준비하는 중…</p></div>`;
+  document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+  let alive = true; const close = () => { alive = false; ov.remove(); document.body.style.overflow = ''; };
+  ov.querySelector('#pvClose').onclick = close;
+  try {
+    await scriptOnce(OCR_LIBS.pdfjs); pdfjsLib.GlobalWorkerOptions.workerSrc = OCR_LIBS.pdfw;
+    const doc = await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise;
+    const body = ov.querySelector('.pvbody'), w = Math.min(body.clientWidth - 20, 900), dpr = Math.min(2, window.devicePixelRatio || 1);
+    ov.querySelector('#pvMsg').textContent = `전체 ${doc.numPages}쪽`;
+    for (let i = 1; i <= doc.numPages && alive; i++) {
+      const pg = await doc.getPage(i), v0 = pg.getViewport({scale:1}), sc = w / v0.width, vp = pg.getViewport({scale: sc * dpr});
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.width = w + 'px';
+      const wrap = document.createElement('div'); wrap.className = 'pvpage'; wrap.appendChild(c);
+      const n = document.createElement('div'); n.className = 'pvnum'; n.textContent = `${i} / ${doc.numPages}`; wrap.appendChild(n); body.appendChild(wrap);
+      await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise;
+    }
+  } catch(e) { const m = ov.querySelector('#pvMsg'); if (m) m.textContent = '미리보기를 열지 못했어요. 인터넷 연결을 확인하거나 다운로드해서 열어 주세요.'; }
 }
 async function download(files){
   for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 60000); await new Promise(r => setTimeout(r, 400)); }
@@ -1763,7 +1836,7 @@ function trimSign(c){ const g = c.getContext('2d'), {width:w, height:h} = c, d =
 function toast(m){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 
 /* 시험용 */
-window.__trvm = {S:() => S, calcAll, calcTrip, buildPdf, buildXlsx, buildReceiptPdf, set:(s) => { S = s; save(); route(); }};
+window.__trvm = {S:() => S, calcAll, calcTrip, buildPdf, buildXlsx, buildReceiptPdf, showOut, previewPdf, set:(s) => { S = s; save(); route(); }};
 /* 홈 화면에 앱처럼 설치 */
 let installEvt = null;
 const INST_LINK = /[?&]install\b/.test(location.search);   // 설치 링크(…/trip-expense/?install)로 열면 설치 안내를 바로 띄움
@@ -1831,7 +1904,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220020932';
+const BUILD = '20261220021457';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

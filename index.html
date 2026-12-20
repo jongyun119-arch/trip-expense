@@ -1966,7 +1966,7 @@ const INST_LINK = /[?&]install\b/.test(location.search);   // 설치 링크(…/
 function installSheet(tries = 0){
   if (standalone() || location.protocol === 'file:' || document.querySelector('.instov')) return;
   const iosB = /iPhone|iPad/i.test(navigator.userAgent);
-  if (!INST_LINK && (localStorage.getItem('trvm-noinst') || sessionStorage.getItem('trvm-instshown') || (!installEvt && !iosB))) return;
+  if (!INST_LINK && (sessionStorage.getItem('trvm-instshown') || (!installEvt && !iosB))) return;
   if (document.querySelector('.sigov')) { if (tries < 40) setTimeout(() => installSheet(tries + 1), 1000); return; }   // 이어서 하기 창 등이 닫힌 뒤에
   sessionStorage.setItem('trvm-instshown', '1');
   const ios = /iPhone|iPad/i.test(navigator.userAgent), samsung = /SamsungBrowser/i.test(navigator.userAgent), kakao = /KAKAOTALK|NAVER\(inapp/i.test(navigator.userAgent);
@@ -1976,12 +1976,11 @@ function installSheet(tries = 0){
       : kakao ? `<p class="hint" style="margin:6px 0 12px">카카오톡·네이버 앱 안에서는 설치가 안 돼요. 오른쪽 위(또는 아래) <b>⋮</b> 메뉴에서 <b>다른 브라우저로 열기</b>(크롬·사파리)를 누른 뒤 다시 설치해 주세요.</p><button class="btn pri block" id="instExt" style="margin-bottom:8px">크롬·사파리로 열기</button>`
       : ios ? `<p class="hint" style="margin:6px 0 12px">사파리 아래쪽 <b>공유</b> 버튼 → <b>홈 화면에 추가</b> → <b>추가</b>를 누르면 아이콘이 생겨요.</p>`
       : `<p class="hint" style="margin:6px 0 12px">설치 버튼이 준비되는 중이에요. 잠시 뒤에도 안 보이면 ${samsung ? '삼성 인터넷 아래 <b>≡</b> 메뉴 → <b>현재 페이지 추가</b> → <b>홈 화면</b>' : '크롬 오른쪽 위 <b>⋮</b> 메뉴 → <b>홈 화면에 추가</b>(또는 <b>설치</b>)'}를 눌러 주세요.</p>`}
-    <div class="row2" style="margin-top:6px"><button class="btn ghost" id="instClose">다음에</button><button class="btn ghost" id="instNever">다시 보지 않기</button></div></div>`;
+    <button class="btn sec block" id="instClose" style="margin-top:8px">웹으로 열기</button></div>`;
   document.body.appendChild(ov);
   ov.onclick = async e => {
     if (e.target.id === 'instGo' && installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(()=>({})); installEvt = null; ov.remove(); if (r.outcome === 'accepted') toast('설치했어요. 홈 화면 아이콘으로 열어 주세요'); route(); }
     if (e.target.id === 'instExt') openExternal();
-    if (e.target.id === 'instNever') { localStorage.setItem('trvm-noinst', '1'); ov.remove(); history.replaceState(null, '', location.pathname + location.hash); }
     if (e.target.id === 'instClose') { ov.remove(); history.replaceState(null, '', location.pathname + location.hash); }
   };
 }
@@ -2034,7 +2033,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220033657';
+const BUILD = '20261220033833';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

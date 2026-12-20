@@ -468,13 +468,14 @@ function calcTrip(t){
   let carInfo = null;
   if (car && !local) {
     const c = t.car, fu = FUEL[c.fuel] || FUEL['휘발유'], km = num(c.km), half = km / 2;
-    const p1 = num(c.p1), p2 = num(c.p2), ok = km > 0 && p1 > 0 && p2 > 0;
-    const fuelAmt = ok ? Math.floor((half * p1 + half * p2) / fu.eff / 10 + 1e-9) * 10 : 0;
+    // 여비규칙 별표5: 연료비 = 여행거리 × 출장 시작일 유가 ÷ 연비(전비)
+    const p1 = num(c.p1), ok = km > 0 && p1 > 0;
+    const fuelAmt = ok ? Math.floor(km * p1 / fu.eff / 10 + 1e-9) * 10 : 0;
     const goFuel = ok ? Math.min(fuelAmt, Math.floor(half * p1 / fu.eff / 10 + 1e-9) * 10) : 0;
     const pcap = PARK_DAY * Math.min(PARK_DAYS, days.length), parkPaid = num(c.parking), park = Math.min(parkPaid, pcap);
     const toll1 = num(c.toll1), toll2 = num(c.toll2);
     if (!km) W.push('자가용 왕복거리를 넣어 주세요');
-    if (!p1 || !p2) W.push(`자가용 ${fu.ev ? '충전요금' : '유가'}(가는 날·오는 날)를 넣어 주세요`);
+    if (!p1) W.push(`자가용 ${fu.ev ? '충전요금' : '유가'}(출장 시작일)를 넣어 주세요`);
     const routeLabel = c.route === 'other' ? (`${c.from || '출발지'}↔${c.to || '도착지'}`) : CAR_ROUTES[c.route].label;
     if (rows.length === 1) { first.fare += fuelAmt; } else { first.fare += goFuel; last.fare += fuelAmt - goFuel; }
     if (fuelAmt) { first.notes.push(`자가용 ${fu.ev ? '충전비' : '유류비'}`); if (rows.length > 1) last.notes.push(`자가용 ${fu.ev ? '충전비' : '유류비'}`); }
@@ -485,8 +486,8 @@ function calcTrip(t){
     if ((parkPaid || toll1 || toll2) && !(c.files||[]).length) W.push('주차비·통행료 영수증을 첨부해 주세요');
     if (!(c.map||[]).length && !(CAR_ROUTES[c.route] || {}).map) W.push('운행 거리 확인용 네이버 지도 경로를 넣어 주세요(네이버 경로 찾기)');
     if (c.route === 'other' && c.naver && (c.naver.fromIn !== c.from || c.naver.toIn !== c.to)) W.push('출발·도착이 바뀌었어요. 네이버 경로를 다시 찾아 주세요');
-    if (ok) N.push(`자가용 ${routeLabel} 왕복 ${km}km, ${c.fuel} ${fu.ev ? '충전요금' : '유가'} 가는 날 ${p1}원·오는 날 ${p2}원${(c.auto1 || c.auto2) ? (fu.ev ? '(환경부 공공 급속충전 요금)' : '(오피넷 전국 평균)') : ''}, ${fu.ev ? '전비' : '연비'} ${fu.eff}${fu.u}: 자가용 산출내역 참고`);
-    carInfo = {c, fu, km, half, p1, p2, fuelAmt, goFuel, pcap, parkPaid, park, toll1, toll2, routeLabel, total:fuelAmt + park + toll1 + toll2, go:start, back:t.end};
+    if (ok) N.push(`자가용 ${routeLabel} 왕복 ${km}km, ${c.fuel} ${fu.ev ? '충전요금' : '유가'}(출장 시작일 ${md(t.start)}) ${p1}원${c.auto1 ? (fu.ev ? '(환경부 공공 급속충전 요금)' : '(오피넷 전국 평균)') : ''}, ${fu.ev ? '전비' : '연비'} ${fu.eff}${fu.u}: 자가용 산출내역 참고`);
+    carInfo = {c, fu, km, half, p1, fuelAmt, pday:t.start, goFuel, pcap, parkPaid, park, toll1, toll2, routeLabel, total:fuelAmt + park + toll1 + toll2, go:start, back:t.end};
   }
 
   // 숙박
@@ -1149,7 +1150,7 @@ function renderRules(){
       '공용차량을 이용하면 4시간 이상 10,000원, 4시간 미만 미지급']],
     ['자가용', '여비규칙 제16조, 별표5', [
       '연료비 = 왕복거리 × 유가 ÷ 연비, 10원 미만 버림',
-      '유가는 오피넷 전국 주유소 평균판매가격(가는 날·오는 날)',
+      '유가는 출장 시작일의 오피넷 전국 주유소 평균판매가격',
       `연비: ${fu}`,
       `전기차 충전요금은 환경부 무공해차 통합누리집 공공 급속충전 요금(50kW급) ${EV_FEE}원/kWh를 기본으로 적용`,
       `주차비는 실비로 1일 ${won(PARK_DAY)}원까지, 첫날·마지막 날분(최대 ${PARK_DAYS}일)`,
@@ -1261,11 +1262,8 @@ function renderTrip(id){
       <label class="f"><span>연료</span><select class="in" data-k="car.fuel">${Object.keys(FUEL).map(k => `<option ${t.car.fuel === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
     </div>
     ${carMapHtml(t)}
-    <div class="row2">
-      <label class="f"><span>가는 날(${md(t.start)}) ${fu.ev ? '충전요금' : '유가'}</span><div class="unit${fu.ev ? ' wide' : ''}"><input class="in ${num(t.car.p1) ? '' : 'need'}" inputmode="decimal" data-k="car.p1" value="${esc(t.car.p1)}"><i>${fu.ev ? (fu.u === 'km/kg' ? '원/kg' : '원/kWh') : '원/ℓ'}</i></div></label>
-      <label class="f"><span>오는 날(${md(t.end)}) ${fu.ev ? '충전요금' : '유가'}</span><div class="unit${fu.ev ? ' wide' : ''}"><input class="in ${num(t.car.p2) ? '' : 'need'}" inputmode="decimal" data-k="car.p2" value="${esc(t.car.p2)}"><i>${fu.ev ? (fu.u === 'km/kg' ? '원/kg' : '원/kWh') : '원/ℓ'}</i></div></label>
-    </div>
-    <p class="hint" id="fuelHint">${t.car.fuel === 'LPG' ? lpgHint(t) : fu.ev ? evHint(t.car.fuel === '전기' && (t.car.auto1 || t.car.auto2)) : `오피넷 전국 평균 ${fu.pn} 가격이에요. 자동으로 채워지지 않으면 <a href="${OPINET_URL}" target="_blank" rel="noopener">오피넷</a>에서 확인해 넣어 주세요.`}</p>
+    <label class="f"><span>출장 시작일({md(t.start)}) ${fu.ev ? '충전요금' : '유가'}</span><div class="unit${fu.ev ? ' wide' : ''}"><input class="in ${num(t.car.p1) ? '' : 'need'}" inputmode="decimal" data-k="car.p1" value="${esc(t.car.p1)}"><i>${fu.ev ? (fu.u === 'km/kg' ? '원/kg' : '원/kWh') : '원/ℓ'}</i></div></label>
+    <p class="hint" id="fuelHint">${t.car.fuel === 'LPG' ? lpgHint(t) : fu.ev ? evHint(t.car.fuel === '전기' && t.car.auto1) : `출장 시작일의 오피넷 전국 평균 ${fu.pn} 가격이에요(여비규칙 별표5). 자동으로 채워지지 않으면 <a href="${OPINET_URL}" target="_blank" rel="noopener">오피넷</a>에서 확인해 넣어 주세요.`}</p>
     <div class="row3">
       <label class="f"><span>주차비</span><div class="won"><input class="in${autoCls(t.car,'parking')}" inputmode="numeric" data-k="car.parking" value="${t.car.parking ? won(t.car.parking) : ''}"></div></label>
       <label class="f"><span>통행료(가는 날)</span><div class="won"><input class="in${autoCls(t.car,'toll1')}" inputmode="numeric" data-k="car.toll1" value="${t.car.toll1 ? won(t.car.toll1) : ''}"></div></label>
@@ -1441,8 +1439,8 @@ async function onTripChange(e){
   save(); keepScroll(() => renderTrip(t.id));
 }
 function lpgHint(t){ const k = d => FUELDB.prices && FUELDB.prices[d] && FUELDB.prices[d].K015kg;
-  const a = k(t.start), b = k(t.end);
-  return `LPG는 원/ℓ 가격을 넣어 주세요(연비가 km/ℓ 기준). ` + (a || b ? `참고: 오피넷 LPG 충전소 일반부탄(주 단위) 가는 날 ${a ? a.toFixed(2) : '-'}원/kg, 오는 날 ${b ? b.toFixed(2) : '-'}원/kg. ` : '') + `<a href="${OPINET_URL}" target="_blank" rel="noopener">오피넷</a>`; }
+  const a = k(t.start);
+  return `LPG는 출장 시작일의 원/ℓ 가격을 넣어 주세요(연비가 km/ℓ 기준). ` + (a ? `참고: 오피넷 LPG 충전소 일반부탄(주 단위) ${a.toFixed(2)}원/kg. ` : '') + `<a href="${OPINET_URL}" target="_blank" rel="noopener">오피넷</a>`; }
 async function runOcr(t, path, ids){
   const st = html => { OCRMSG[path] = {html, cls:'busy1'}; const el = $(`[data-ocr="${path}"]`); if (el) { el.hidden = false; el.className = 'ocrst busy1'; el.innerHTML = html; } };
   st('<span class="spin"></span>영수증을 읽는 중이에요…');
@@ -1465,13 +1463,12 @@ async function autoFuel(t){
   if (t.transport !== '자가용') return;
   const fu = FUEL[t.car.fuel] || {}; if (fu.ev && t.car.fuel !== '전기') return;
   if (!fu.ev) await loadFuel(); let ch = false;
-  const p1 = fu.ev ? EV_FEE : fuelPrice(t.start, t.car.fuel), p2 = fu.ev ? EV_FEE : fuelPrice(t.end, t.car.fuel);
+  const p1 = fu.ev ? EV_FEE : fuelPrice(t.start, t.car.fuel);
   if (p1 && (!num(t.car.p1) || t.car.auto1)) { t.car.p1 = p1; t.car.auto1 = true; ch = true; }
-  if (p2 && (!num(t.car.p2) || t.car.auto2)) { t.car.p2 = p2; t.car.auto2 = true; ch = true; }
   const h = $('#fuelHint');
-  if (h && fu.ev && (t.car.auto1 || t.car.auto2)) h.innerHTML = evHint(true);
-  else if (h && (t.car.auto1 || t.car.auto2)) h.innerHTML = `오피넷 전국 평균 ${FUEL[t.car.fuel].pn} 가격을 자동으로 넣었어요${FUELDB && FUELDB.updated ? `(자료 ${esc(FUELDB.updated)} 기준)` : ''}. 고칠 수 있어요.`;
-  if (ch) { save(); const a = $('[data-k="car.p1"]'), b = $('[data-k="car.p2"]'); if (a) { a.value = t.car.p1; a.classList.remove('need'); } if (b) { b.value = t.car.p2; b.classList.remove('need'); } refreshTrip(); }
+  if (h && fu.ev && t.car.auto1) h.innerHTML = evHint(true);
+  else if (h && t.car.auto1) h.innerHTML = `출장 시작일의 오피넷 전국 평균 ${FUEL[t.car.fuel].pn} 가격을 자동으로 넣었어요${FUELDB && FUELDB.updated ? `(자료 ${esc(FUELDB.updated)} 기준)` : ''}. 고칠 수 있어요.`;
+  if (ch) { save(); const a = $('[data-k="car.p1"]'); if (a) { a.value = t.car.p1; a.classList.remove('need'); } refreshTrip(); }
 }
 function refreshTrip(){
   const t = CUR; if (!t) return; const x = calcTrip(t);
@@ -1501,7 +1498,7 @@ function refreshTrip(){
           if (confirm('이 서명을 내 정보에도 저장해 다음부터 자동으로 쓸까요?')) { S.profile.sign = v; sr.s.sign = ''; } }
         sr.s.signed = true; save(); refreshTrip(); }; } }
   const cc = $('#carCalc'); if (cc && x.car) { const c = x.car;
-    cc.innerHTML = c.fuelAmt ? `${c.fu.ev ? '충전비' : '유류비'} (편도 ${c.half}km × ${c.p1} + 편도 ${c.half}km × ${c.p2}) ÷ ${c.fu.eff} = <b>${won(c.fuelAmt)}원</b>(10원 미만 버림)<br>주차비 ${won(c.park)}원 · 통행료 ${won(c.toll1 + c.toll2)}원 → 자가용 계 <b>${won(c.total)}원</b>` : '왕복거리와 가는 날·오는 날 유가를 넣으면 계산돼요.'; }
+    cc.innerHTML = c.fuelAmt ? `${c.fu.ev ? '충전비' : '유류비'} 왕복 ${c.km}km × ${c.p1} ÷ ${c.fu.eff} = <b>${won(c.fuelAmt)}원</b>(10원 미만 버림)<br>주차비 ${won(c.park)}원 · 통행료 ${won(c.toll1 + c.toll2)}원 → 자가용 계 <b>${won(c.total)}원</b>` : '왕복거리와 출장 시작일 유가를 넣으면 계산돼요.'; }
   $('#tripTot').textContent = won(x.total) + '원'; $('#barTot').textContent = won(x.total) + '원';
   $('#tripCalc').innerHTML = `
     ${x.warns.length ? `<div class="alert"><b>확인 필요 ${x.warns.length}건</b><ul>${x.warns.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : `<div class="okbox">필요한 내용이 모두 들어갔어요.</div>`}
@@ -1672,8 +1669,8 @@ function carBlocks(A){
     B.push({html:`<h3>${CIRC[i]} ${esc(tripTitle(x.t))}</h3><table>
       <tr><th style="width:24%">구간</th><td class="l">${esc(c.routeLabel)}</td><th style="width:18%">왕복거리</th><td>${c.km}km</td></tr>
       <tr><th>연료 / ${c.fu.ev ? '전비' : '연비'}</th><td class="l">${esc(c.c.fuel)} / ${c.fu.eff}${c.fu.u}(여비규칙 별표5)</td><th>운행기간</th><td>${md(c.go)}~${md(c.back)}</td></tr>
-      <tr><th>${c.fu.ev ? '충전요금' : '유가'}</th><td class="l" colspan="3">가는 날 ${md(c.go)} ${c.p1}${pu}, 오는 날 ${md(c.back)} ${c.p2}${pu}${c.fu.ev ? ' (무공해차 통합누리집)' : ' (오피넷 전국 평균 ' + c.fu.pn + ')'}</td></tr>
-      <tr><th>${c.fu.ev ? '충전비' : '유류비'}</th><td class="l" colspan="3">(편도 ${c.half}km × ${c.p1} + 편도 ${c.half}km × ${c.p2}) ÷ ${c.fu.eff} = ${won(c.fuelAmt)}원 (10원 미만 버림)</td></tr>
+      <tr><th>${c.fu.ev ? '충전요금' : '유가'}</th><td class="l" colspan="3">출장 시작일 ${md(c.pday)} ${c.p1}${pu}${c.fu.ev ? ' (무공해차 통합누리집)' : ' (오피넷 전국 평균 ' + c.fu.pn + ')'}</td></tr>
+      <tr><th>${c.fu.ev ? '충전비' : '유류비'}</th><td class="l" colspan="3">왕복 ${c.km}km × ${c.p1} ÷ ${c.fu.eff} = ${won(c.fuelAmt)}원 (10원 미만 버림)</td></tr>
       <tr><th>주차비</th><td class="l" colspan="3">영수증 ${won(c.parkPaid)}원, 한도 ${won(c.pcap)}원 → ${won(c.park)}원</td></tr>
       <tr><th>통행료</th><td class="l" colspan="3">가는 날 ${won(c.toll1)}원, 오는 날 ${won(c.toll2)}원</td></tr>
       <tr class="tot"><td>합계</td><td class="n" colspan="3">${won(c.total)}원</td></tr></table>`});
@@ -1808,7 +1805,7 @@ async function buildXlsx(){
     title(w3, '자가용 산출내역', 2);
     A.list.forEach((x, i) => { if (!x.car) return; const c = x.car; sec(w3, `${CIRC[i]} ${tripTitle(x.t)}`);
       [['구간', `${c.routeLabel} (왕복 ${c.km}km)`], ['운행기간', `${md(c.go)}~${md(c.back)}`], ['연료 / 연비', `${c.c.fuel} / ${c.fu.eff}${c.fu.u}`],
-       [c.fu.ev ? '충전요금' : '유가', `가는 날 ${c.p1}, 오는 날 ${c.p2}`], [c.fu.ev ? '충전비' : '유류비', `(편도 ${c.half}km × ${c.p1} + 편도 ${c.half}km × ${c.p2}) ÷ ${c.fu.eff} = ${won(c.fuelAmt)}원`],
+       [c.fu.ev ? '충전요금' : '유가', `출장 시작일 ${md(c.pday)} ${c.p1}`], [c.fu.ev ? '충전비' : '유류비', `왕복 ${c.km}km × ${c.p1} ÷ ${c.fu.eff} = ${won(c.fuelAmt)}원`],
        ['주차비', `영수증 ${won(c.parkPaid)}원, 한도 ${won(c.pcap)}원 → ${won(c.park)}원`], ['통행료', `가는 날 ${won(c.toll1)}원, 오는 날 ${won(c.toll2)}원`]].forEach(v => row(w3, v, {left:true, leftCol:2}));
       row(w3, ['합계', c.total], {fill:TOT, bold:true, color:NAVY}); w3.addRow([]); }); }
 
@@ -1915,7 +1912,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220022322';
+const BUILD = '20261220024252';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

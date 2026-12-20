@@ -290,6 +290,12 @@ select.in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xml
 .evgo{display:flex;width:max-content;margin-top:8px}
 .unit.wide .in{padding-right:70px}
 .trip .warn{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.tripdel{margin-left:auto;font-size:12px;font-weight:700;color:#c2432a;background:#fff;border:1px solid #f3c9bd;border-radius:999px;padding:3px 10px}
+.favs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.fav{display:inline-flex;align-items:center;border:1.5px solid var(--b200);background:#fff;border-radius:999px;overflow:hidden}
+.fav.on{border-color:var(--blue);background:var(--b50)}
+.fav button{border:0;background:transparent;color:var(--navy);font-weight:700;font-size:13px;padding:7px 4px 7px 12px}
+.fav .x{color:var(--sub);font-weight:400;padding:7px 10px 7px 6px}
+.favsave{margin-top:10px}
 </style></head>
 <body><main class="wrap" id="app"></main><nav class="bar" id="bar"></nav><div id="print"></div>
 <script>'use strict';
@@ -1123,6 +1129,7 @@ function renderHome(){
   $('#addTrip').onclick = () => { const t = newTrip(); S.trips.push(t); save(); go('trip/' + t.id); };
   $('#resetAll').onclick = async () => { if (!confirm('소속 등 기본정보를 포함한 모든 데이터가 삭제됩니다. 계속하시겠습니까?')) return;
     for (const t of S.trips) for (const id of allFilesOfTrip(t)) await DB.del(id).catch(()=>{});
+    for (const f of (S.carFav || [])) if (f.map) await DB.del(f.map).catch(()=>{});
     S = blank(); save(); route(); window.scrollTo(0, 0); toast('입력한 내용을 모두 지웠어요'); };
 }
 document.addEventListener('click', e => {
@@ -1269,6 +1276,7 @@ function renderTrip(id){
   ${t.transport === '자가용' && !local ? `
   <section class="card">
     <h2><span class="num">${t.transport === '공용차' ? 2 : 3}</span>자가용 사용내역</h2>
+    ${favChips(t)}
     <label class="f"><span>구간</span>${seg('car.route', Object.entries(CAR_ROUTES).filter(([k]) => isMainOffice() || k === 'other').map(([k,v]) => [k, v.label]), t.car.route)}${isMainOffice() ? '' : `<p class="hint" style="margin-top:6px">출발 기본값은 내 근무처(${esc(myOffice().name)}, ${esc(myOffice().addr)})예요.</p>`}</label>
     ${t.car.route === 'other' ? `<div class="row2"><label class="f"><span>출발</span><input class="in" data-k="car.from" value="${esc(t.car.from||'')}"></label><label class="f"><span>도착</span><input class="in" data-k="car.to" value="${esc(t.car.to||'')}"></label></div>` : ''}
     <div class="row2">
@@ -1410,6 +1418,9 @@ function wireTrip(t){
       DB.del(id).catch(()=>{}); save(); if (path === 'car.map') keepScroll(() => renderTrip(t.id)); else { uf.closest('.th').remove(); refreshTrip(); } return; }
     const th = e.target.closest('.th[data-fid]');
     if (th) { const r = await DB.get(th.dataset.fid); if (r) window.open(URL.createObjectURL(r.blob), '_blank'); return; }
+    if (e.target.id === 'favSave') { favSave(t); return; }
+    const fv = e.target.closest('[data-fav]'); if (fv) { const f = (S.carFav || []).find(x => x.id === fv.dataset.fav); if (f) favUse(t, f); return; }
+    const fd = e.target.closest('[data-favdel]'); if (fd) { const f = (S.carFav || []).find(x => x.id === fd.dataset.favdel); if (f && confirm(`즐겨찾는 구간 '${f.name}'을(를) 지울까요?`)) { if (f.map) DB.del(f.map).catch(()=>{}); S.carFav = S.carFav.filter(x => x !== f); save(); keepScroll(() => renderTrip(t.id)); } return; }
     if (e.target.id === 'nvGo') { const b = e.target, m = $('#nvMsg'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       b.disabled = true; try { await naverRoute(t, m); save(); keepScroll(() => renderTrip(t.id)); toast('네이버 경로로 왕복거리와 지도를 넣었어요'); }
       catch(err){ b.disabled = false; m.textContent = err.message || '경로를 찾지 못했어요. 인터넷 연결을 확인해 주세요'; m.classList.add('err'); } return; }
@@ -1674,7 +1685,29 @@ function carMapHtml(t){
     <p class="hint" id="nvMsg">${nv ? `네이버 길찾기 기준 편도 ${(nv.dist/1000).toFixed(1)}km라서 왕복거리에 ${t.car.km}km를 넣었어요. 경로 지도는 정산서의 자가용 산출내역에 붙어요.${nv.rough ? ' 한쪽 위치를 지역 중심으로 잡았어요. 정확한 주소로 다시 찾으면 더 정확해요.' : ''}`
       : '출발·도착을 넣고 누르면 네이버 길찾기 거리로 왕복거리를 채우고, 경로를 그린 네이버 지도를 정산서에 붙여요. 도착은 도로명 주소나 역 이름이 가장 정확해요.'}</p>
     ${(t.car.map||[]).length ? `<div class="mapthumb">${fileBox('car.map', t.car.map)}</div>` : `<details class="more"><summary>직접 캡처한 지도로 넣기</summary>
-      <a class="btn sec block" href="${naverRouteUrl()}" target="_blank" rel="noopener" style="margin:6px 0">네이버 지도 길찾기 열기</a>${fileBox('car.map', t.car.map)}</details>`}`;
+      <a class="btn sec block" href="${naverRouteUrl()}" target="_blank" rel="noopener" style="margin:6px 0">네이버 지도 길찾기 열기</a>${fileBox('car.map', t.car.map)}</details>`}
+    ${t.car.from && t.car.to && num(t.car.km) ? `<button class="btn sec block favsave" id="favSave">☆ 이 구간 즐겨찾기 저장(지도 포함)</button>` : ''}`;
+}
+/* 자가용 즐겨찾는 구간(직접 입력 구간: 출발·도착·왕복거리·지도). 지도는 출장과 따로 복사해 둠 */
+function favChips(t){
+  const F = S.carFav || []; if (!F.length) return '';
+  return `<div class="lbl-s">즐겨찾는 구간</div><div class="favs">${F.map(f => `<span class="fav ${t.car.route === 'other' && t.car.from === f.from && t.car.to === f.to ? 'on' : ''}"><button type="button" data-fav="${f.id}">${esc(f.name)} · ${esc(f.km)}km</button><button type="button" class="x" data-favdel="${f.id}" aria-label="즐겨찾기 지우기">✕</button></span>`).join('')}</div>`;
+}
+async function copyFile(id){ const r = await DB.get(id).catch(() => null); if (!r) return null; const nid = uid('f'); await DB.put(nid, r); return nid; }
+async function favSave(t){
+  const c = t.car; S.carFav = S.carFav || [];
+  const name = `${(c.from || '').replace(/^한국산업인력공단\s*/, '') || '출발'} → ${(c.to || '').trim()}`;
+  const old = S.carFav.find(f => f.from === c.from && f.to === c.to);
+  if (old) { if (!confirm('같은 구간이 이미 있어요. 지금 내용으로 바꿀까요?')) return; if (old.map) DB.del(old.map).catch(()=>{}); S.carFav = S.carFav.filter(f => f !== old); }
+  const map = (c.map || [])[0] ? await copyFile(c.map[0]) : null;
+  S.carFav.push({id: uid('fv'), name, from: c.from, to: c.to, km: c.km, map, naver: c.naver ? Object.assign({}, c.naver) : null});
+  save(); keepScroll(() => renderTrip(t.id)); toast('즐겨찾는 구간에 저장했어요');
+}
+async function favUse(t, f){
+  for (const id of (t.car.map || [])) DB.del(id).catch(()=>{});
+  const nid = f.map ? await copyFile(f.map) : null;
+  Object.assign(t.car, {route:'other', from:f.from, to:f.to, km:f.km, map: nid ? [nid] : [], naver: f.naver ? Object.assign({}, f.naver) : null});
+  save(); keepScroll(() => renderTrip(t.id)); toast(`${f.name} 구간을 넣었어요`);
 }
 function carBlocks(A){
   const cars = A.list.map((x, i) => ({x, i})).filter(o => o.x.car); if (!cars.length) return null;
@@ -1926,7 +1959,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220025523';
+const BUILD = '20261220025729';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

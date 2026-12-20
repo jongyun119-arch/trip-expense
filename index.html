@@ -1258,7 +1258,7 @@ function fareCard(f, k, t){
     ${isD(f.date) && isD(t.end) && f.date > t.end ? `<p class="hint">출장 종료 뒤 귀가편이에요. 귀가 운임으로 청구돼요(주말 개인일정 뒤 귀가도 보통 인정).</p>` : ''}
     ${isBrtCand(t, f) ? `<label class="f"><span>어떤 버스인가요?</span>${seg(`fares.${k}.brt`, [['brt',`오송역↔세종 BRT(${won(BRT_CAP)}원까지)`],['other','다른 버스(리무진 등)']], f.brt || (num(f.paid) <= BRT_CAP ? 'brt' : ''))}</label>` : ''}
     ${f.kind === 'KTX' && f.from && f.to ? `<div class="capwrap">${fareCapHtml(f.from, f.to)}</div>` : ''}
-    ${f.kind === 'KTX' || f.kind === '일반열차' ? `<div class="korail v"><a class="btn pri block" href="${KORAIL_RECEIPT}" target="_blank" rel="noopener">코레일 영수증 조회</a><div class="txt"><b>[코레일 영수증 바로 첨부 가이드]</b> 우측 영수증 조회 버튼 클릭 -> 로그인 -> 해당 영수증 선택 후 [선택 인쇄] 버튼 클릭 -> 영수증 인쇄 화면 캡쳐 -> 아래의 + 파일 업로드 버튼으로 해당 이미지 업로드</div></div>` : ''}
+    ${f.kind === 'KTX' || f.kind === '일반열차' ? `<div class="korail v"><a class="btn pri block" href="${KORAIL_RECEIPT}" target="_blank" rel="noopener">코레일 영수증 조회</a><div class="txt"><b>[코레일 영수증 바로 첨부 가이드]</b> 상단 영수증 조회 버튼 클릭 -> 로그인 -> 화면 우측 상단 삼선(三) 메뉴 선택 후 [이용내역/영수증조회] 선택 -> 기간 설정 후 조회하기 -> 해당 영수증 선택 후 [선택 인쇄] 버튼 클릭 -> 영수증 인쇄 화면 캡쳐 -> 아래의 + 파일 업로드 버튼으로 해당 이미지 업로드</div></div>` : ''}
     ${f.kind === 'SRT' ? `<div class="korail"><div class="txt">SRT 홈페이지 → 승차권 확인에서 영수증을 저장한 뒤 첨부해 주세요.</div><a class="btn sec sm" href="${SRT_URL}" target="_blank" rel="noopener">SRT 열기</a></div>` : ''}
     ${f.sameRc && !(f.files||[]).length ? '<p class="hint">다른 교통편과 같은 영수증에 들어 있어요.</p>' : ''}${fileBox(`fares.${k}.files`, f.files)}
     <div class="calc" data-farecalc="${k}"></div>
@@ -1449,7 +1449,7 @@ function renderResult(){
     <tr class="sum"><td>합계</td><td class="n">${won(A.fare)}</td><td class="n">${won(A.diem + A.meal)}</td><td class="n">${won(A.lodg)}</td><td class="n">${won(A.total)}</td></tr></tbody></table>
   </section>
   <section class="card stack">
-    <h2>정산서 내려받기(보내기)</h2>
+    <h2>결의서 첨부용 정산서·영수증 내려받기(보내기)</h2>
     <p class="hint" style="margin-top:-4px">세부계산내역, 운임·숙박비 증빙내역${A.list.some(x => x.stayRows.some(r => r.s.over && r.rate > r.cap)) ? ', 숙박비 초과지출 사유서' : ''}${A.list.some(x => x.car) ? ', 자가용 산출내역' : ''} 뒤에 첨부한 영수증을 출장 순서대로 붙여 한 파일로 만들어요.</p>
     ${P.sign ? `<label class="check"><input type="checkbox" id="stampRc" ${P.stampRc !== false ? 'checked' : ''}><span>영수증 쪽마다 오른쪽 아래에 내 서명 넣기</span><img src="${P.sign}" alt="" style="height:28px;margin-left:auto"></label>`
       : `<p class="hint">영수증 쪽마다 서명을 넣으려면 <a href="#me">내 정보</a>에서 서명을 등록해 주세요.</p>`}
@@ -1812,7 +1812,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220014313';
+const BUILD = '20261220015447';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

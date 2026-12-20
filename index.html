@@ -273,6 +273,8 @@ select.in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xml
 .retbtn b{font-size:14.5px}.retbtn span{font-size:12px;color:var(--sub)}
 .retbtn{margin:10px 0 12px}
 .camtips{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink);line-height:1.6}.camtips li{margin:2px 0}
+
+.reqmark{font-size:11px;font-weight:700;color:var(--coral);background:#FFE9E3;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
 </style></head>
 <body><main class="wrap" id="app"></main><nav class="bar" id="bar"></nav><div id="print"></div>
 <script>'use strict';
@@ -1106,12 +1108,12 @@ document.addEventListener('click', e => {
 function renderMe(){
   const P = S.profile;
   app().innerHTML = `
-  <div class="top"><button class="back" onclick="history.back()" aria-label="뒤로">‹</button><h1>내 정보</h1></div>
+  <div class="top"><button class="back" id="meBack" aria-label="뒤로">‹</button><h1>내 정보</h1></div>
   <section class="card">
-    <label class="f"><span>성명</span><input class="in" data-p="name" value="${esc(P.name)}" autocomplete="name"></label>
-    <label class="f"><span>소속(부서)</span><input class="in" data-p="dept" value="${esc(P.dept)}" placeholder="예: 지역산업지원부"></label>
+    <label class="f"><span>성명 <b class="reqmark">필수</b></span><input class="in" data-p="name" value="${esc(P.name)}" autocomplete="name"></label>
+    <label class="f"><span>소속(부서) <b class="reqmark">필수</b></span><input class="in" data-p="dept" value="${esc(P.dept)}" placeholder="예: 지역산업지원부"></label>
     <div class="row2">
-      <label class="f"><span>직위</span><input class="in" data-p="pos" value="${esc(P.pos)}" placeholder="예: 과장"></label>
+      <label class="f"><span>직위 <b class="reqmark">필수</b></span><input class="in" data-p="pos" value="${esc(P.pos)}" placeholder="예: 과장"></label>
       <label class="f"><span>여비 등급</span><select class="in" data-p="grade">${['5호','4호','3호','2호','1호'].map(g => `<option ${P.grade === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
     </div>
     <p class="hint">일반 직원은 5호, 실·국장·부장 등은 4호예요(여비규칙 별표1의2).</p>
@@ -1125,13 +1127,25 @@ function renderMe(){
     <p class="hint">저장해 두면 영수증 쪽마다 오른쪽 아래와 숙박비 초과지출 사유서 서명란에 자동으로 들어가요.</p>
     <div id="signArea"></div>
   </section>`;
-  bar(`<button class="btn pri block" onclick="history.back()">저장하고 돌아가기</button>`);
+  bar(`<button class="btn pri block" id="meSave">저장하고 돌아가기</button>`);
   const drawSign = () => { const a = $('#signArea'); a.innerHTML = P.sign ? `<div class="signprev"><img src="${P.sign}" alt="저장된 서명"></div><div class="row2" style="margin-top:8px"><button class="btn sec" id="signRe">다시 서명</button><button class="btn danger" id="signDel">서명 지우기</button></div>`
       : `<button class="btn sec block" id="signRe">서명 등록하기</button>`;
     $('#signRe').onclick = async () => { const v = await signPad('내 서명'); if (v) { P.sign = v; save(); drawSign(); toast('서명을 저장했어요'); } };
     const d = $('#signDel'); if (d) d.onclick = () => { if (!confirm('저장한 서명을 지울까요?')) return; P.sign = ''; save(); drawSign(); }; };
   drawSign();
-  $$('[data-p]').forEach(el => el.addEventListener('input', () => { const k = el.dataset.p; S.profile[k] = k === 'ded' ? num(el.value) : el.value; save(); }));
+  // 성명·소속·직위를 모두 넣어야 저장(입력 중에는 임시로만 들고 있음)
+  const D = {}; let dirty = false;
+  $$('[data-p]').forEach(el => el.addEventListener('input', () => { const k = el.dataset.p; D[k] = k === 'ded' ? num(el.value) : el.value; dirty = true; if (el.classList.contains('need') && el.value.trim()) el.classList.remove('need'); }));
+  $$('[data-p]').forEach(el => { if (el.tagName === 'SELECT') el.addEventListener('change', () => { D[el.dataset.p] = el.value; dirty = true; }); });
+  $('#meSave').onclick = () => {
+    const req = [['name','성명'],['dept','소속'],['pos','직위']];
+    const val = k => String(k in D ? D[k] : (P[k] || '')).trim();
+    const miss = req.filter(([k]) => !val(k));
+    req.forEach(([k]) => $(`[data-p="${k}"]`).classList.toggle('need', !val(k)));
+    if (miss.length) { toast(`성명·소속·직위는 꼭 넣어야 저장돼요 (빠진 칸: ${miss.map(m => m[1]).join('·')})`); $(`[data-p="${miss[0][0]}"]`).focus(); return; }
+    Object.keys(D).forEach(k => { P[k] = typeof D[k] === 'string' ? D[k].trim() : D[k]; }); save(); dirty = false; toast('내 정보를 저장했어요'); history.back();
+  };
+  $('#meBack').onclick = () => { if (dirty && !confirm('저장하지 않고 나갈까요? 바꾼 내용은 사라져요.')) return; history.back(); };
 }
 
 /* ---------- 출장 한 건 ---------- */
@@ -1433,7 +1447,7 @@ function refreshTrip(){
 /* ---------- 결과 ---------- */
 function renderResult(){
   const A = calcAll(), P = S.profile;
-  const miss = []; if (!P.name) miss.push('성명'); if (!P.dept) miss.push('소속');
+  const miss = []; if (!P.name) miss.push('성명'); if (!P.dept) miss.push('소속'); if (!P.pos) miss.push('직위');
   app().innerHTML = `
   <div class="top"><button class="back" onclick="history.back()" aria-label="뒤로">‹</button><h1>정산 결과</h1></div>
   <section class="card">
@@ -1489,6 +1503,8 @@ async function mailFile(f){
   const h = $('#mailHint'); if (h) h.textContent = '이 브라우저는 파일을 바로 메일에 붙일 수 없어서, 파일을 내려받고 새 메일을 열었어요. 내려받은 파일을 첨부해 보내 주세요.';
 }
 const tripsLine = () => { const l = sortedTrips(); return l.length ? `${md(l[0].start)}~${md(l[l.length-1].end)}` : ''; };
+function mdKo(d){ return isD(d) ? `${d.slice(5,7)}월${d.slice(8,10)}일` : ''; }
+function pdfName(start, tail){ const d = start || (sortedTrips()[0] || {}).start || todayStr(); return `${mdKo(d)}_${(S.profile.name || '').trim() || '성명'}_출장증빙${tail || ''}`.replace(/[\\/:*?"<>|\s]/g,''); }
 function fileDate(){ const f = sortedTrips()[0]; return f && isD(f.start) ? f.start.slice(2).replace(/-/g,'') : todayStr().slice(2).replace(/-/g,''); }
 async function withBusy(msg, fn){ const d = document.createElement('div'); d.className = 'busy'; d.innerHTML = `<div><div class="sp"></div>${esc(msg)}</div>`; document.body.appendChild(d);
   try { await fn(); } catch(e) { console.error(e); alert('파일을 만들지 못했어요: ' + (e && e.message || e) + '\n인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { d.remove(); } }
@@ -1638,17 +1654,17 @@ async function buildPdf(opt){
   const A = calcAll(); await lib('PDFLib'); const {PDFDocument} = window.PDFLib;
   for (const x of A.list) { delete MAPURL[x.t.id]; const id = x.car && x.t.car.route === 'other' && (x.t.car.map||[])[0]; if (id) { const r = await DB.get(id); if (r && r.type !== 'application/pdf') MAPURL[x.t.id] = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(r.blob); }); } }
   const imgs = await renderPages([reportBlocks(A), evidenceBlocks(A), ...sayuBlocks(A), carBlocks(A)]);
-  const pdf = await PDFDocument.create(); pdf.setTitle('출장비 세부계산내역');
+  const pdf = await PDFDocument.create(); pdf.setTitle(pdfName());
   for (const u of imgs) { const im = await pdf.embedJpg(u); const pg = pdf.addPage([595.28, 841.89]); pg.drawImage(im, {x:0, y:0, width:595.28, height:841.89}); }
   if (opt && opt.receipts) for (const x of A.list) await appendFiles(pdf, filesOfTrip(x.t), opt.sign);
-  const f = new File([await pdf.save()], `출장비 세부계산내역 ${fileDate()}.pdf`, {type:'application/pdf'}); f.pages = pdf.getPageCount(); return f;
+  const f = new File([await pdf.save()], pdfName() + '.pdf', {type:'application/pdf'}); f.pages = pdf.getPageCount(); return f;
 }
 const signOpt = () => (S.profile.sign && S.profile.stampRc !== false) ? S.profile.sign : '';
 async function buildReceiptPdf(x, i){
   const ids = filesOfTrip(x.t); if (!ids.length) return null; await lib('PDFLib');
   const pdf = await window.PDFLib.PDFDocument.create(); await appendFiles(pdf, ids, signOpt());
   if (!pdf.getPageCount()) return null;
-  const nm = `${CIRC[i] || i+1} ${md(x.t.start)}${x.t.end !== x.t.start ? '~' + md(x.t.end) : ''} ${(x.t.place || '').split(/\s/)[0]} 출장 영수증`.replace(/[\\/:*?"<>|]/g,'');
+  const nm = pdfName(x.t.start, '_영수증');
   return new File([await pdf.save()], nm + '.pdf', {type:'application/pdf'});
 }
 
@@ -1812,7 +1828,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220015447';
+const BUILD = '20261220020230';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

@@ -261,6 +261,8 @@ select.in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xml
 .triph{position:relative}.triph .side{margin-right:96px}
 .triph .ktxgo{position:absolute;right:-6px;top:50%;transform:translateY(-58%);width:104px;pointer-events:none}
 .empty img.ktxbig{width:170px;height:auto}
+.hint.err{color:#c2412b}
+.mapthumb .th{width:140px;height:80px}
 </style></head>
 <body><main class="wrap" id="app"></main><nav class="bar" id="bar"></nav><div id="print"></div>
 <script>'use strict';
@@ -453,7 +455,8 @@ function calcTrip(t){
     if (park) { last.fare += park; last.notes.push('주차비'); }
     if (parkPaid > pcap) N.push(`주차비 ${won(parkPaid)}원 중 한도 ${won(pcap)}원(1일 ${won(PARK_DAY)}원, 첫날·마지막 날분)만 청구`);
     if ((parkPaid || toll1 || toll2) && !(c.files||[]).length) W.push('주차비·통행료 영수증을 첨부해 주세요');
-    if (!(c.map||[]).length && !(CAR_ROUTES[c.route] || {}).map) W.push('운행 거리 확인용 네이버 지도 이미지를 첨부해 주세요');
+    if (!(c.map||[]).length && !(CAR_ROUTES[c.route] || {}).map) W.push('운행 거리 확인용 네이버 지도 경로를 넣어 주세요(네이버 경로 찾기)');
+    if (c.route === 'other' && c.naver && (c.naver.fromIn !== c.from || c.naver.toIn !== c.to)) W.push('출발·도착이 바뀌었어요. 네이버 경로를 다시 찾아 주세요');
     if (ok) N.push(`자가용 ${routeLabel} 왕복 ${km}km, ${c.fuel} ${fu.ev ? '충전요금' : '유가'} 가는 날 ${p1}원·오는 날 ${p2}원${(c.auto1 || c.auto2) ? '(오피넷 전국 평균)' : ''}, ${fu.ev ? '전비' : '연비'} ${fu.eff}${fu.u}: 자가용 산출내역 참고`);
     carInfo = {c, fu, km, half, p1, p2, fuelAmt, goFuel, pcap, parkPaid, park, toll1, toll2, routeLabel, total:fuelAmt + park + toll1 + toll2, go:start, back:t.end};
   }
@@ -931,6 +934,70 @@ function renderGuide(){
 }
 
 /* =========================================================
+   자가용 '직접 입력' 구간: 네이버 길찾기 거리 + 경로 지도 자동 생성
+   네이버 인증키는 중계 서버(Cloudflare Workers, repo/worker/naver-proxy.js)에만 있음
+   ========================================================= */
+const NAVER_PROXY = 'https://trip-map.jongyun119.workers.dev';
+const isHQ = s => /공단|본부|산업인력/.test(s || '');
+async function nvGet(path){ const r = await fetch(NAVER_PROXY + path); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || ('오류 ' + r.status)); return d; }
+// 글자 → 좌표 {lng, lat, label, rough}
+async function nvPoint(text){
+  const s = String(text || '').trim(); if (!s) throw new Error('출발지와 도착지를 넣어 주세요');
+  if (isHQ(s)) return {lng: HQ.lng, lat: HQ.lat, label: '한국산업인력공단 본부'};
+  const n = s.replace(/\s|\(.*?\)/g, '').replace(/역$/, '');
+  if (GEO.st[n] && (/역$/.test(s.trim()) || ST_SORT.includes(n))) return {lat: GEO.st[n][0], lng: GEO.st[n][1], label: n + '역'};
+  const g = await nvGet('/geo?q=' + encodeURIComponent(s)).catch(() => ({items: []}));
+  if (g.items && g.items.length) return {lng: g.items[0].lng, lat: g.items[0].lat, label: s};
+  const p = placeFind(s); if (p.length) return {lat: p[0].at[0], lng: p[0].at[1], label: s, rough: true};
+  throw new Error(`'${s}' 위치를 찾지 못했어요. 도로명 주소(예: 대전 서구 청사로 189)나 역 이름으로 넣어 주세요`);
+}
+// 웹 메르카토르(네이버 지도 level = 줌)
+const MZ = z => 256 * Math.pow(2, z + 1);   // 네이버 Static Map level은 일반 지도 줌보다 한 단계 큼(실측)
+const mx = (lng, z) => (lng + 180) / 360 * MZ(z);
+const my = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * MZ(z); };
+const ilng = (x, z) => x / MZ(z) * 360 - 180;
+const ilat = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / MZ(z)))) * 180 / Math.PI;
+async function nvMapImage(path, A, B, dist){
+  const W = 600, H = 340, S = 2;
+  const lngs = path.map(p => p[0]), lats = path.map(p => p[1]);
+  const x0 = Math.min(...lngs), x1 = Math.max(...lngs), y0 = Math.min(...lats), y1 = Math.max(...lats);
+  let z = 16; while (z > 5 && ((mx(x1, z) - mx(x0, z)) > W - 90 || (my(y0, z) - my(y1, z)) > H - 110)) z--;
+  const cx = (mx(x0, z) + mx(x1, z)) / 2, cy = (my(y0, z) + my(y1, z)) / 2 - 12;   // 위쪽 거리 판 자리만큼 살짝 올림
+  const r = await fetch(`${NAVER_PROXY}/map?center=${ilng(cx, z).toFixed(6)},${ilat(cy, z).toFixed(6)}&level=${z}&w=${W}&h=${H}`);
+  if (!r.ok) throw new Error('지도 그림을 받지 못했어요');
+  const bmp = await createImageBitmap(await r.blob());
+  const cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S; const g = cv.getContext('2d');
+  g.drawImage(bmp, 0, 0, cv.width, cv.height);
+  const P = ([lng, lat]) => [(mx(lng, z) - cx) * S + cv.width / 2, (my(lat, z) - cy) * S + cv.height / 2];
+  g.lineJoin = g.lineCap = 'round';
+  for (const [w, c] of [[16, 'rgba(255,255,255,.95)'], [9, '#1FB55A']]) { g.beginPath(); path.forEach((p, i) => { const [x, y] = P(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }
+  const font = (wt, px) => `${wt} ${px}px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+  const pin = (p, color, txt) => { const [x, y] = P(p);
+    g.beginPath(); g.arc(x, y, 15, 0, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(x, y, 10, 0, 7); g.fillStyle = color; g.fill();
+    g.font = font(700, 24); const tw = g.measureText(txt).width + 28; let bx = Math.min(Math.max(x - tw / 2, 10), cv.width - tw - 10), by = y + 24; if (by + 44 > cv.height - 6) by = y - 68;
+    g.fillStyle = color; g.beginPath(); g.roundRect(bx, by, tw, 44, 22); g.fill(); g.fillStyle = '#fff'; g.fillText(txt, bx + 14, by + 31); };
+  pin(path[0], '#0068B8', '출발  ' + A); pin(path[path.length - 1], '#F0654A', '도착  ' + B);
+  const km = (dist / 1000).toFixed(1), rt = (dist * 2 / 1000).toFixed(1);
+  g.fillStyle = 'rgba(255,255,255,.94)'; g.strokeStyle = '#CDE9F8'; g.lineWidth = 2; g.beginPath(); g.roundRect(18, 18, 420, 112, 22); g.fill(); g.stroke();
+  g.fillStyle = '#5d6b82'; g.font = font(500, 21); g.fillText('네이버 지도 자동차 길찾기(빠른길)', 40, 52);
+  g.fillStyle = '#003686'; g.font = font(800, 32); g.fillText(`편도 ${km}km · 왕복 ${rt}km`, 40, 98);
+  return new Promise(res => cv.toBlob(res, 'image/jpeg', .88));
+}
+async function naverRoute(t, msg){
+  const c = t.car, say = m => { if (msg) msg.textContent = m; };
+  say('네이버 길찾기로 경로를 찾는 중…');
+  const [A, B] = await Promise.all([nvPoint(c.from), nvPoint(c.to)]);
+  const d = await nvGet(`/route?s=${A.lng},${A.lat}&g=${B.lng},${B.lat}`);
+  say('경로 지도를 그리는 중…');
+  const blob = await nvMapImage(d.path, A.label, B.label, d.distance);
+  const [id] = await addFiles([new File([blob], 'naver-route.jpg', {type: 'image/jpeg'})]);
+  for (const old of c.map || []) DB.del(old).catch(()=>{});
+  c.map = [id]; c.km = Math.round(d.distance * 2 / 100) / 10;
+  c.naver = {fromIn: c.from, toIn: c.to, from: A.label, to: B.label, dist: d.distance, dur: d.duration, rough: !!(A.rough || B.rough), at: todayStr()};
+  return c.naver;
+}
+
+/* =========================================================
    화면
    ========================================================= */
 const app = () => $('#app');
@@ -1186,7 +1253,7 @@ function wireTrip(t){
     const sb = e.target.closest('[data-seg] button');
     if (sb) { const name = sb.parentElement.dataset.seg, v = sb.dataset.v;
       if (name === 'hours4') t.hours4 = v === '1';
-      else if (name === 'car.route') { t.car.route = v; if (v !== 'other') t.car.km = CAR_ROUTES[v].km; }
+      else if (name === 'car.route') { t.car.route = v; if (v !== 'other') t.car.km = CAR_ROUTES[v].km; else if (!t.car.from) t.car.from = '한국산업인력공단 본부'; }
       else setP(t, name, v);
       if (name === 'transport' && v === '자가용') { t.car.fuel = t.car.fuel || S.profile.fuel; }
       save(); keepScroll(() => renderTrip(t.id)); return; }
@@ -1210,6 +1277,9 @@ function wireTrip(t){
       DB.del(id).catch(()=>{}); save(); if (path === 'car.map') keepScroll(() => renderTrip(t.id)); else { uf.closest('.th').remove(); refreshTrip(); } return; }
     const th = e.target.closest('.th[data-fid]');
     if (th) { const r = await DB.get(th.dataset.fid); if (r) window.open(URL.createObjectURL(r.blob), '_blank'); return; }
+    if (e.target.id === 'nvGo') { const b = e.target, m = $('#nvMsg'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      b.disabled = true; try { await naverRoute(t, m); save(); keepScroll(() => renderTrip(t.id)); toast('네이버 경로로 왕복거리와 지도를 넣었어요'); }
+      catch(err){ b.disabled = false; m.textContent = err.message || '경로를 찾지 못했어요. 인터넷 연결을 확인해 주세요'; m.classList.add('err'); } return; }
     if (e.target.id === 'saveTrip') { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); save(); toast('이 출장 내역을 저장했어요'); location.hash = ''; return; }
     if (e.target.id === 'delTrip') { if (!confirm('이 출장을 지울까요? 첨부한 영수증도 함께 지워져요.')) return;
       for (const id of allFilesOfTrip(t)) DB.del(id).catch(()=>{});
@@ -1234,7 +1304,7 @@ async function onTripChange(e){
   const el = e.target;
   if (el.dataset.addfile) { const path = el.dataset.addfile; const t = CUR; const ids = await addFiles([...el.files]); el.value = '';
     const arr = path === 'car' ? t.car.files : (getP(t, path) || (setP(t, path, []), getP(t, path)));
-    if (path === 'car.map') { for (const id of arr) DB.del(id).catch(()=>{}); arr.length = 0; for (const id of ids.splice(1)) DB.del(id).catch(()=>{}); }
+    if (path === 'car.map') { delete t.car.naver; for (const id of arr) DB.del(id).catch(()=>{}); arr.length = 0; for (const id of ids.splice(1)) DB.del(id).catch(()=>{}); }
     arr.push(...ids); save(); if (path === 'car.map') { keepScroll(() => renderTrip(t.id)); return; }
     if (!ids.length) return; delete OCRMSG[path]; keepScroll(() => renderTrip(t.id)); runOcr(t, path, ids); return; }
   if (el.dataset.outchk != null) { CUR.stays[+el.dataset.outchk].outside = el.checked; save(); keepScroll(() => renderTrip(CUR.id)); return; }
@@ -1433,10 +1503,13 @@ function naverRouteUrl(){   // 네이버 모바일 길찾기(자동차), 출발�
 function carMapHtml(t){
   const R = CAR_ROUTES[t.car.route] || {};
   if (R.map) return `<div class="mapprev"><img src="${R.map}" alt="${esc(R.mapLabel)}"><p>${esc(R.mapLabel)}<br>정산서의 자가용 산출내역에 이 지도가 그대로 붙어요.</p></div>`;
-  return `<div class="lbl-s">네이버 지도 이미지(운행 거리 확인용)</div>
-    <a class="btn sec block" href="${naverRouteUrl()}" target="_blank" rel="noopener">네이버 지도 길찾기 열기</a>
-    <p class="hint">도착지를 넣고 자동차 경로가 나오면 화면을 캡처해 아래에서 첨부해 주세요. 거리(편도 × 2)를 왕복거리에 넣어 주세요.</p>
-    ${(t.car.map||[]).length ? '' : ''}${fileBox('car.map', t.car.map, (t.car.map||[]).length ? '+ 이미지 바꾸기' : '+ 네이버 지도 이미지 첨부하기')}`;
+  const nv = t.car.naver;
+  return `<div class="lbl-s">네이버 지도 경로(운행 거리 확인용)</div>
+    <button class="btn pri block" id="nvGo">${nv ? '네이버 경로 다시 찾기' : '네이버 경로 찾기'}</button>
+    <p class="hint" id="nvMsg">${nv ? `네이버 길찾기 기준 편도 ${(nv.dist/1000).toFixed(1)}km라서 왕복거리에 ${t.car.km}km를 넣었어요. 경로 지도는 정산서의 자가용 산출내역에 붙어요.${nv.rough ? ' 한쪽 위치를 지역 중심으로 잡았어요. 정확한 주소로 다시 찾으면 더 정확해요.' : ''}`
+      : '출발·도착을 넣고 누르면 네이버 길찾기 거리로 왕복거리를 채우고, 경로를 그린 네이버 지도를 정산서에 붙여요. 도착은 도로명 주소나 역 이름이 가장 정확해요.'}</p>
+    ${(t.car.map||[]).length ? `<div class="mapthumb">${fileBox('car.map', t.car.map, '+ 직접 캡처로 바꾸기')}</div>` : `<details class="more"><summary>직접 캡처한 지도로 넣기</summary>
+      <a class="btn sec block" href="${naverRouteUrl()}" target="_blank" rel="noopener" style="margin:6px 0">네이버 지도 길찾기 열기</a>${fileBox('car.map', t.car.map, '+ 네이버 지도 이미지 첨부하기')}</details>`}`;
 }
 function carBlocks(A){
   const cars = A.list.map((x, i) => ({x, i})).filter(o => o.x.car); if (!cars.length) return null;
@@ -1451,7 +1524,7 @@ function carBlocks(A){
       <tr><th>통행료</th><td class="l" colspan="3">가는 날 ${won(c.toll1)}원, 오는 날 ${won(c.toll2)}원</td></tr>
       <tr class="tot"><td>합계</td><td class="n" colspan="3">${won(c.total)}원</td></tr></table>`});
     const mp = (MAPURL[x.t.id]) || (CAR_ROUTES[c.c.route] || {}).map;
-    if (mp) B.push({html:`<div class="mapbox"><div class="cap">지도 캡처${MAPURL[x.t.id] ? '' : ` · ${esc(CAR_ROUTES[c.c.route].mapLabel)}`}</div><img src="${mp}" alt=""></div>`}); }
+    if (mp) B.push({html:`<div class="mapbox"><div class="cap">${c.c.naver && MAPURL[x.t.id] ? `네이버 지도 자동차 길찾기(빠른길): ${esc(c.c.naver.from)} → ${esc(c.c.naver.to)}, 편도 ${(c.c.naver.dist/1000).toFixed(1)}km` : `지도 캡처${MAPURL[x.t.id] ? '' : ` · ${esc(CAR_ROUTES[c.c.route].mapLabel)}`}`}</div><img src="${mp}" alt=""></div>`}); }
   return B;
 }
 const ymdDot = d => isD(d) ? `${d.slice(0,4)}. ${d.slice(5,7)}. ${d.slice(8,10)}.` : '';
@@ -1673,7 +1746,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261219185123';
+const BUILD = '20261220010917';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

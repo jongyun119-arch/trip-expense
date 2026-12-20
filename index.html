@@ -296,6 +296,25 @@ select.in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xml
 .fav button{border:0;background:transparent;color:var(--navy);font-weight:700;font-size:13px;padding:7px 4px 7px 12px}
 .fav .x{color:var(--sub);font-weight:400;padding:7px 10px 7px 6px}
 .favsave{margin-top:10px}
+.g-req{font-style:normal;font-size:9px;color:#c2412b;background:var(--coralbg);border-radius:999px;padding:0 5px;margin-left:2px}
+.g-in.g-sel{color:var(--sub);font-weight:500}
+.g-sign.s{height:46px}
+.g-btn.sm{padding:7px;font-size:11.5px;margin-top:0}
+.g-add.sm{padding:8px;font-size:11px;margin-top:6px}
+.g-tcard,.g-tip,.g-fname{opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s}
+.g-tcard,.g-tip.vis,.g-fname.vis,.g-tcard.vis{}
+.g-tcard.vis,.g-tip.vis,.g-fname.vis{opacity:1;transform:none}
+.g-tcard{margin-top:12px;border:1px solid #dcebf6;background:#fff;border-radius:14px;padding:9px 10px;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-items:end}
+.g-tcard b{color:var(--navy);font-size:12px}.g-tcard span{grid-column:1;font-size:10.5px;color:var(--sub)}.g-tcard i{grid-column:2;grid-row:1/3;font-style:normal;font-size:10px;font-weight:700;color:#c2432a;border:1px solid #f3c9bd;border-radius:999px;padding:2px 7px}
+.g-tip{position:absolute;left:12px;right:12px;top:118px;z-index:3;background:#fff;border-radius:16px;padding:12px;box-shadow:0 14px 30px -10px rgba(0,30,80,.45);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.g-tip b{color:var(--navy);font-size:12.5px}.g-tip span{font-size:10.5px;line-height:1.5;font-weight:700;color:var(--ink)}
+.g-fname{text-align:center;font-size:10.5px;font-weight:700;color:var(--navy);margin:-4px 0 6px}
+.g-map.nv span.tl{top:auto;bottom:6px;right:8px}
+.g-total.sm{padding:10px}.g-total.sm b{font-size:21px}
+.g-top.xs{font-size:11.5px;margin:10px 0 6px}
+.g-pdf.sm{height:66px;margin:10px 0 8px}.g-pdf.sm i{width:52px;height:64px;font-size:8px}
+.g-row.outs3 .g-btn.sec{font-size:10px;padding:8px 2px;margin-top:4px}
+.g-row.outs3 .g-btn.sec{white-space:nowrap;font-size:9.5px;letter-spacing:-.3px}
 </style></head>
 <body><main class="wrap" id="app"></main><nav class="bar" id="bar"></nav><div id="print"></div>
 <script>'use strict';
@@ -899,32 +918,38 @@ function renderFare(){
    (휴대폰의 '동작 줄이기' 설정과 상관없이 재생. 내부망판 기능 소개와 같은 방식)
    ========================================================= */
 const GUIDE = [
-  {t:'내 정보', d:'처음 한 번만 이름·소속·직위를 넣고, 손가락으로 서명을 저장해 두세요.', h:`
+  {t:'내 정보', d:'처음 한 번만 성명·근무처·소속·직위를 넣어요(모두 필수). 근무처는 본부·지사 중에 고르면 그 주소가 자가용 출발지가 되고, KTX 기본 출발역도 정해져요.', h:`
     <div class="g-top">내 정보</div>
-    <div class="g-f"><span>이름</span><div class="g-in" data-g="name"></div></div>
-    <div class="g-f"><span>소속</span><div class="g-in" data-g="dept"></div></div>
-    <div class="g-f"><span>서명(선택)</span><div class="g-sign"><svg viewBox="0 0 220 70"><path data-g="sig" d="M14 48 C 30 10, 44 10, 46 40 S 66 62, 78 30 S 96 8, 104 44 C 110 60, 122 24, 138 30 S 160 54, 176 26 L 204 22"/></svg></div></div>
-    <div class="g-btn pri" data-g="save">저장</div>`,
-   run: async G => { await G.type('name', '홍길동'); await G.type('dept', '지역산업지원부'); await G.sign('sig'); await G.tap('save'); G.toast('내 정보를 저장했어요'); }},
-  {t:'출장 추가', d:'출장신청서 한 건마다 출장을 하나씩 추가하고 기간·출장지·이동 수단을 고르세요.', h:`
+    <div class="g-f"><span>성명 <em class="g-req">필수</em></span><div class="g-in" data-g="name"></div></div>
+    <div class="g-f"><span>근무처(본부·지사) <em class="g-req">필수</em></span><div class="g-in g-sel" data-g="office">본부·지사 고르기</div></div>
+    <div class="g-note" data-g="oaddr">대전 중구 서문로 25 · KTX 기본 출발역 대전</div>
+    <div class="g-row2"><div class="g-f"><span>소속(부서) <em class="g-req">필수</em></span><div class="g-in" data-g="dept"></div></div><div class="g-f"><span>직위 <em class="g-req">필수</em></span><div class="g-in" data-g="pos"></div></div></div>
+    <div class="g-f"><span>서명(선택)</span><div class="g-sign s"><svg viewBox="0 0 220 70"><path data-g="sig" d="M14 48 C 30 10, 44 10, 46 40 S 66 62, 78 30 S 96 8, 104 44 C 110 60, 122 24, 138 30 S 160 54, 176 26 L 204 22"/></svg></div></div>
+    <div class="g-btn pri" data-g="save">저장하고 돌아가기</div>`,
+   run: async G => { await G.type('name', '홍길동'); await G.tap('office'); G.el('office').classList.remove('g-sel'); G.el('office').textContent = '대전지역본부'; G.show('oaddr'); await G.wait(500);
+     await G.type('dept', '지역산업지원부', 55); await G.type('pos', '과장'); await G.sign('sig'); await G.tap('save'); G.toast('내 정보를 저장했어요'); }},
+  {t:'출장 추가', d:'출장신청서 한 건마다 출장을 하나씩 추가하고 기간·출장지·이동 수단을 고르세요. 홈의 출장 카드마다 있는 내역 삭제로 바로 지울 수도 있어요.', h:`
     <div class="g-top">출장 내역</div>
     <div class="g-add" data-g="add">+ 출장 추가</div>
     <div class="g-sheet" data-g="sheet">
       <div class="g-f"><span>출장 기간</span><div class="g-in" data-g="date"></div></div>
       <div class="g-f"><span>출장지</span><div class="g-in" data-g="place"></div></div>
       <div class="g-f"><span>이동 수단</span><div class="g-seg"><i data-g="pub">대중교통</i><i>자가용</i><i>공용차</i></div></div>
-    </div>`,
-   run: async G => { await G.tap('add'); G.show('sheet'); await G.wait(400); await G.type('date', '12.1.(월) ~ 12.3.(수)', 40); await G.type('place', '서울 마포구'); await G.tap('pub'); G.on('pub'); }},
-  {t:'KTX 영수증', d:'코레일 영수증을 열어 저장하거나 사진을 찍어 첨부하면 날짜·구간·금액을 자동으로 읽어요. 구간별 한도도 바로 보여 줘요.', h:`
+    </div>
+    <div class="g-tcard" data-g="tcard"><b>① 12.1.~12.3. 서울</b><span>일반 출장 · 대중교통</span><i>내역 삭제</i></div>`,
+   run: async G => { await G.tap('add'); G.show('sheet'); await G.wait(400); await G.type('date', '12.1.(월) ~ 12.3.(수)', 40); await G.type('place', '서울 마포구'); await G.tap('pub'); G.on('pub'); await G.wait(500); G.show('tcard'); }},
+  {t:'KTX 영수증', d:'코레일 영수증 조회로 영수증 인쇄 화면을 캡처해 + 파일 업로드로 넣거나, 사진 촬영 첨부로 찍으면 날짜·구간·금액을 자동으로 읽어요. 돌아오는 교통편 자동 입력도 한 번에 돼요.', h:`
     <div class="g-top">교통비(운임)</div>
-    <div class="g-row"><div class="g-chip">코레일 영수증 조회 ↗</div><div class="g-chip cam" data-g="cam">사진 촬영 첨부</div></div>
-    <div class="g-photo" data-g="photo"><b>KORAIL 승차권 영수증</b><span>2026.12.01 울산 → 서울</span><span>특실 · 70,000원</span><i class="g-scan"></i></div>
-    <div class="g-f"><span>구간</span><div class="g-in" data-g="route"></div></div>
-    <div class="g-f"><span>결제 금액</span><div class="g-in r" data-g="paid"></div></div>
-    <div class="g-pill" data-g="cap">특실 → 일반실 한도 48,400원 청구</div>`,
-   run: async G => { await G.tap('cam'); G.show('photo'); G.el('photo').classList.add('scan'); G.cap('자동 인식 중…'); await G.wait(1500);
-     G.el('photo').classList.remove('scan'); G.cap(''); await G.type('route', '울산 → 서울', 50, true); await G.count('paid', 70000, true); await G.wait(300); G.show('cap'); }},
-  {t:'숙박·식사', d:'숙박은 카드 영수증과 인보이스를 함께 첨부해요. 상한을 넘으면 상한까지만 청구되고, 출장 중 제공받은 식사만 눌러 주세요.', h:`
+    <div class="g-btn pri sm">코레일 영수증 조회</div>
+    <div class="g-row" style="margin-top:8px"><div class="g-chip">+ 파일 업로드</div><div class="g-chip cam" data-g="cam">사진 촬영 첨부</div></div>
+    <div class="g-tip" data-g="tip"><b>사진으로 첨부하기 전에</b><span>촬영 상태에 따라 날짜·금액 등 정보가 인식되지 않거나 잘못 읽힐 수 있어요.</span><div class="g-btn pri sm" data-g="ok">확인하고 촬영</div></div>
+    <div class="g-photo" data-g="photo"><b>KORAIL 승차권 영수증</b><span>2026.12.01 울산 → 서울 · 특실 70,000원</span><i class="g-scan"></i></div>
+    <div class="g-row2" style="margin-top:0"><div class="g-f"><span>구간</span><div class="g-in" data-g="route"></div></div><div class="g-f"><span>결제 금액</span><div class="g-in r" data-g="paid"></div></div></div>
+    <div class="g-pill" data-g="cap">특실 → 일반실 한도 48,400원 청구</div>
+    <div class="g-add sm" data-g="ret">↩ 돌아오는 교통편 자동 입력</div>`,
+   run: async G => { await G.tap('cam'); G.show('tip'); await G.wait(900); await G.tap('ok'); G.el('tip').classList.remove('vis'); await G.wait(250); G.show('photo'); G.el('photo').classList.add('scan'); G.cap('자동 인식 중…'); await G.wait(1400);
+     G.el('photo').classList.remove('scan'); G.cap(''); await G.type('route', '울산 → 서울', 50, true); await G.count('paid', 70000, true); await G.wait(200); G.show('cap'); await G.wait(500); await G.tap('ret'); G.toast('서울 → 울산 교통편을 넣었어요'); }},
+  {t:'숙박·식사', d:'숙박은 카드 영수증과 인보이스를 + 파일 업로드로 함께 넣어요. 상한을 넘으면 상한까지만 청구되고, 출장 중 제공받은 식사만 눌러 주세요.', h:`
     <div class="g-top">숙박</div>
     <div class="g-f"><span>카드 결제액(2박)</span><div class="g-in r" data-g="lodg"></div></div>
     <div class="g-pill" data-g="lcap">서울 1박 상한 100,000원 → 200,000원 청구</div>
@@ -933,27 +958,27 @@ const GUIDE = [
     <div class="g-meal"><b>12.3.</b><i data-g="m2">조식</i><i>중식</i><i>석식</i></div>
     <div class="g-note" data-g="mnote">제공식사 2식 · 식비 −16,680원</div>`,
    run: async G => { await G.count('lodg', 240000, true); await G.wait(200); G.show('lcap'); await G.wait(700); await G.tap('m1'); G.on('m1'); await G.tap('m2'); G.on('m2'); G.show('mnote'); }},
-  {t:'자가용', d:'울산역·울산공항은 구간만 고르면 되고, 다른 곳은 도착지를 넣고 네이버 경로 찾기를 누르세요. 네이버 길찾기 거리로 왕복거리를 채우고 경로 지도를 정산서에 붙여요.', h:`
+  {t:'자가용', d:'출발은 내 근무처로 채워져요. 도착지를 넣고 네이버 경로 찾기를 누르면 왕복거리와 경로 지도가 들어가요. 유가는 출장 시작일 오피넷 평균(전기차는 공공 급속 요금)이 자동으로 들어가고, 자주 가는 구간은 즐겨찾기로 저장해요.', h:`
     <div class="g-top">자가용 사용내역</div>
-    <div class="g-seg"><i>공단본부↔울산역</i><i>공단본부↔울산공항</i><i data-g="other">직접 입력</i></div>
-    <div class="g-row2"><div class="g-f"><span>출발</span><div class="g-in" data-g="from"></div></div><div class="g-f"><span>도착</span><div class="g-in" data-g="to"></div></div></div>
+    <div class="g-row2" style="margin-top:0"><div class="g-f"><span>출발</span><div class="g-in auto" data-g="from">공단 대전지역본부</div></div><div class="g-f"><span>도착</span><div class="g-in" data-g="to"></div></div></div>
     <div class="g-btn pri" data-g="nv">네이버 경로 찾기</div>
-    <div class="g-map nv" data-g="map"><svg viewBox="0 0 200 80"><path data-g="line" d="M182 64 C 170 58, 172 40, 160 36 S 130 46, 110 40 S 80 22, 62 24 S 30 16, 18 14"/><circle cx="182" cy="64" r="4.5" class="s"/><circle cx="18" cy="14" r="4.5" class="e"/></svg><span>편도 259.3km</span><b>NAVER</b></div>
-    <div class="g-f"><span>왕복거리</span><div class="g-in r" data-g="km"></div></div>
-    <div class="g-note" data-g="fuel">유가는 오피넷 전국 평균이 자동으로 들어가요</div>`,
-   run: async G => { await G.tap('other'); G.on('other'); G.el('from').textContent = '한국산업인력공단 본부'; G.el('from').classList.add('auto'); await G.wait(300);
-     await G.type('to', '대전 서구 청사로 189', 60); await G.tap('nv'); G.cap('네이버 길찾기로 경로를 찾는 중…'); await G.wait(900); G.cap('');
+    <div class="g-map nv" data-g="map"><svg viewBox="0 0 200 80"><path data-g="line" d="M18 22 C 40 26, 52 44, 70 42 S 110 52, 128 48 S 160 62, 182 64"/><circle cx="18" cy="22" r="4.5" class="s"/><circle cx="182" cy="64" r="4.5" class="e"/></svg><span>편도 151.2km</span><b>NAVER</b></div>
+    <div class="g-row2" style="margin-top:0"><div class="g-f"><span>왕복거리</span><div class="g-in r" data-g="km"></div></div><div class="g-f"><span>출장 시작일 유가</span><div class="g-in r" data-g="oil"></div></div></div>
+    <div class="g-add sm" data-g="fav">☆ 이 구간 즐겨찾기 저장(지도 포함)</div>`,
+   run: async G => { await G.type('to', '전주시 덕진구 유상로 69', 55); await G.tap('nv'); G.cap('네이버 길찾기로 경로를 찾는 중…'); await G.wait(900); G.cap('');
      const ln = G.el('line'), L = ln.getTotalLength(); ln.style.strokeDasharray = L; ln.style.strokeDashoffset = L; G.show('map'); await G.wait(200);
      ln.style.transition = 'stroke-dashoffset 1.2s ease'; void ln.getBoundingClientRect(); ln.style.strokeDashoffset = 0; await G.wait(1200);
-     await G.type('km', '518.6km', 45, true); await G.wait(200); G.show('fuel'); }},
-  {t:'정산서 내려받기', d:'정보입력 완료를 누르면 합계가 나오고, 정산서 내려받기(보내기)로 세부계산내역·증빙내역·영수증을 한 PDF로 받거나 메일로 보내요.', h:`
+     await G.type('km', '302.4km', 45, true); await G.type('oil', '1,815.38원', 40, true); await G.wait(300); await G.tap('fav'); G.toast('즐겨찾는 구간에 저장했어요'); }},
+  {t:'정산서 내려받기', d:'정보입력 완료를 누르면 합계가 나와요. 결의서 첨부용 정산서·영수증 내려받기(보내기)에서 PDF를 만들고, 미리보기로 확인한 뒤 다운로드하거나 메일로 보내요.', h:`
     <div class="g-top">정산 결과</div>
-    <div class="g-total"><span>출장비 합계</span><b data-g="sum">0원</b></div>
+    <div class="g-total sm"><span>출장비 합계</span><b data-g="sum">0원</b></div>
+    <div class="g-top s xs">결의서 첨부용 정산서·영수증 내려받기(보내기)</div>
     <div class="g-btn pri" data-g="mk">정산서 내려받기(보내기)</div>
-    <div class="g-pdf" data-g="pdf"><i>세부계산내역</i><i>증빙내역</i><i>영수증·서명</i></div>
-    <div class="g-row" data-g="outs" style="opacity:0"><div class="g-btn sec" data-g="dl">다운로드</div><div class="g-btn sec" data-g="mail">이메일로 보내기</div></div>`,
-   run: async G => { await G.count('sum', 684280, false, '원'); await G.wait(300); await G.tap('mk'); G.cap('PDF를 만드는 중…'); await G.wait(900); G.cap(''); G.show('pdf'); await G.wait(700);
-     G.el('outs').style.opacity = 1; await G.wait(300); await G.tap('mail'); G.toast('메일 앱에 파일이 첨부돼요'); }},
+    <div class="g-pdf sm" data-g="pdf"><i>세부계산내역</i><i>증빙내역</i><i>영수증·서명</i></div>
+    <div class="g-fname" data-g="fname">12월01일_홍길동_출장증빙.pdf</div>
+    <div class="g-row outs3" data-g="outs" style="opacity:0"><div class="g-btn sec" data-g="pv">미리보기</div><div class="g-btn sec" data-g="dl">다운로드</div><div class="g-btn sec" data-g="mail">이메일로 보내기</div></div>`,
+   run: async G => { await G.count('sum', 684280, false, '원'); await G.wait(300); await G.tap('mk'); G.cap('PDF를 만드는 중…'); await G.wait(900); G.cap(''); G.show('pdf'); G.show('fname'); await G.wait(700);
+     G.el('outs').style.opacity = 1; await G.wait(300); await G.tap('pv'); G.toast('PDF 전체 쪽을 미리 볼 수 있어요'); await G.wait(1200); await G.tap('mail'); G.toast('메일 앱에 파일이 첨부돼요'); }},
 ];
 
 function renderGuide(){
@@ -993,7 +1018,7 @@ function renderGuide(){
       show: k => G.el(k).classList.add('vis'),
       on: k => G.el(k).classList.add('on'),
       cap: m => { $('#gCap').textContent = m; },
-      toast: m => { const d = document.createElement('div'); d.className = 'g-toast'; d.textContent = m; scr.appendChild(d); },
+      toast: m => { scr.querySelectorAll('.g-toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'g-toast'; d.textContent = m; scr.appendChild(d); },
       async move(k){ const e = G.el(k), p = scr.getBoundingClientRect(), r = e.getBoundingClientRect();
         hand.style.opacity = 1; hand.style.transform = `translate(${r.left - p.left + Math.min(r.width * .6, 60)}px, ${r.top - p.top + r.height * .55}px)`; await G.wait(650); },
       async tap(k){ await G.move(k); hand.classList.add('down'); G.el(k).classList.add('press'); await G.wait(220); hand.classList.remove('down'); G.el(k).classList.remove('press'); await G.wait(250); },
@@ -1964,7 +1989,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220030406';
+const BUILD = '20261220030841';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

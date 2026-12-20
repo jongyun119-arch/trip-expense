@@ -267,6 +267,9 @@ select.in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xml
 .g-map.nv{height:88px;background:#eef2ec;margin:8px 0}.g-map.nv path{stroke:#1FB55A;stroke-width:3.5}.g-map.nv circle.s{fill:#0068B8}.g-map.nv circle.e{fill:#F0654A}
 .g-map.nv b{position:absolute;left:8px;bottom:5px;font-size:9px;color:#03C75A;font-weight:900}
 .g-map.nv span{top:6px;bottom:auto}.g-screen .g-seg i{padding:6px 7px;font-size:10.5px}
+.retbtn{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:-2px 0 12px;padding:10px;border:1.5px dashed #9fd3f2;border-radius:16px;background:#EAF6FD;color:var(--navy);font:inherit;cursor:pointer}
+.retbtn b{font-size:14.5px}.retbtn span{font-size:12px;color:var(--sub)}
+.retbtn{margin:10px 0 12px}
 </style></head>
 <body><main class="wrap" id="app"></main><nav class="bar" id="bar"></nav><div id="print"></div>
 <script>'use strict';
@@ -1140,7 +1143,7 @@ function renderTrip(id){
     <h2><span class="num">2</span>교통비(운임)</h2>
     ${t.transport === '자가용' ? '<p class="hint">역·공항까지 자가용으로 가고 KTX·비행기를 탔다면 그 운임을 여기에 넣어 주세요. 자가용 비용은 아래 칸에 따로 넣어요.</p>' : ''}
     ${/세종/.test(t.place || '') && t.transport === '대중교통' ? `<p class="hint">세종(오송역) 출장은 오송역↔세종 BRT 버스 요금을 ${won(BRT_CAP)}원까지 청구할 수 있어요. 탔다면 종류를 ‘시내버스·지하철’로 넣어 주세요.</p>` : ''}
-    ${t.fares.map((f, k) => fareCard(f, k, t)).join('')}
+    ${t.fares.map((f, k) => fareCard(f, k, t) + (k === 0 ? retFareBtn(t) : '')).join('')}
     <button class="addline" data-add="fare">+ 교통편 추가</button>
   </section>`}
 
@@ -1197,6 +1200,10 @@ function renderTrip(id){
   refreshTrip();
   autoFuel(t);
 }
+// 첫 교통편의 출발·도착을 뒤집어 돌아오는 교통편을 만듦(오는 날, 같은 종류·좌석)
+function retFareBtn(t){ const f = t.fares[0]; if (!f || !f.from || !f.to) return '';
+  if (t.fares.some((g, i) => i && g.from === f.to && g.to === f.from)) return '';
+  return `<button class="retbtn" id="retFare"><b>↩ 돌아오는 교통편 자동 입력</b><span>${esc(f.to)} → ${esc(f.from)}${isD(t.end) ? ' · ' + md(t.end) : ''}</span></button>`; }
 function fareCard(f, k, t){
   const rail = isRail(f.kind);
   const lk = f.kind === 'KTX' ? lookupFare(f.from, f.to, num(f.paid)) : null;
@@ -1290,6 +1297,9 @@ function wireTrip(t){
     if (e.target.id === 'nvGo') { const b = e.target, m = $('#nvMsg'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       b.disabled = true; try { await naverRoute(t, m); save(); keepScroll(() => renderTrip(t.id)); toast('네이버 경로로 왕복거리와 지도를 넣었어요'); }
       catch(err){ b.disabled = false; m.textContent = err.message || '경로를 찾지 못했어요. 인터넷 연결을 확인해 주세요'; m.classList.add('err'); } return; }
+    if (e.target.closest('#retFare')) { const f = t.fares[0];
+      t.fares.splice(1, 0, {date: isD(t.end) ? t.end : f.date, kind: f.kind, from: f.to, to: f.from, paid: '', seat: f.seat || '일반실', files: []});
+      save(); keepScroll(() => renderTrip(t.id)); toast('돌아오는 교통편을 넣었어요. 결제 금액과 영수증을 넣어 주세요'); return; }
     if (e.target.id === 'saveTrip') { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); save(); toast('이 출장 내역을 저장했어요'); location.hash = ''; return; }
     if (e.target.id === 'delTrip') { if (!confirm('이 출장을 지울까요? 첨부한 영수증도 함께 지워져요.')) return;
       for (const id of allFilesOfTrip(t)) DB.del(id).catch(()=>{});
@@ -1756,7 +1766,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220011345';
+const BUILD = '20261220011655';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

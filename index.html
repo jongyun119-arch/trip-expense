@@ -276,6 +276,7 @@ select.in{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xml
 
 .reqmark{font-size:11px;font-weight:700;color:var(--coral);background:#FFE9E3;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
 .foot .disc{display:inline-block;margin-top:4px;font-size:11.5px;line-height:1.5;word-break:keep-all}
+.gdisc{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:var(--b50);border:1px solid var(--b200);font-size:12.5px;line-height:1.6;color:var(--sub);word-break:keep-all;text-align:center}
 </style></head>
 <body><main class="wrap" id="app"></main><nav class="bar" id="bar"></nav><div id="print"></div>
 <script>'use strict';
@@ -931,12 +932,13 @@ function renderGuide(){
     <div class="g-stage"><div class="g-phone"><div class="g-screen" id="gScreen"></div><div class="g-hand" id="gHand"></div><div class="g-cap" id="gCap"></div></div></div>
     <p class="g-desc" id="gDesc"></p>
     <div class="row2" id="gNav"><button class="btn sec" id="gPrev">‹ 이전</button><button class="btn pri" id="gNext">다음 ›</button></div>
+    <p class="gdisc" id="gDisc" hidden>입력한 내용과 첨부한 영수증은 이 휴대폰 브라우저에만 저장됩니다.<br>이 앱은 개인이 만든 업무 보조 도구로, 한국산업인력공단의 공식 서비스가 아닙니다. 계산 결과는 참고용이며, 최종 지급 여부와 금액은 담당 부서의 검토와 결재에 따릅니다.</p>
     <button class="btn pri block" id="gHome" hidden>홈 화면으로</button>
     <p class="hint" id="gAuto" style="text-align:center;margin-top:10px">장면이 끝나면 다음 장면으로 저절로 넘어가요.</p>
   </section>`;
   bar('');
   let cur = 0, token = 0;
-  const nav = end => { $('#gNav').hidden = end; $('#gHome').hidden = !end; $('#gAuto').hidden = end; };
+  const nav = end => { $('#gNav').hidden = end; $('#gHome').hidden = !end; $('#gDisc').hidden = !end; $('#gAuto').hidden = end; };
   const finish = () => { ++token; cur = GUIDE.length; nav(true);
     $$('[data-gs]').forEach(b => b.classList.remove('on'));
     const scr = $('#gScreen'); $('#gHand').style.opacity = 0; $('#gCap').textContent = '';
@@ -1829,7 +1831,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220020915';
+const BUILD = '20261220020932';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;

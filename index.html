@@ -347,7 +347,8 @@ const FUEL_DATA_URL = 'data/fuel.json';      // 깃허브 Actions가 매일 쌓�
 const PER_DIEM = 25000, MEAL = 25000, PARK_DAY = 9100, PARK_DAYS = 2, BRT_CAP = 1700, FRIEND_NIGHT = 20000;
 const CAP = {seoul:100000, metro:80000, other:70000};
 const EV_URL = 'https://ev.or.kr/nportal/main.do';
-const EV_FEE = 324.4;   // 환경부 무공해차 통합누리집 공공 급속충전 요금(50kW급, 원/kWh), 별표5 '누리집 충전요금 적용'
+const EV_AT = '2026년 12월';
+const EV_FEE = 348.4;   // 기후에너지환경부 급속(100~199kW) 충전요금(원/kWh). 별표5 '누리집 충전요금'을 공단 시행문서로 명확화(2026-12 사용자 제공)
 const METROS = ['부산','대구','인천','광주','대전','울산'];
 const FUEL = {
   '휘발유':{eff:10.06,u:'km/ℓ',code:'B027',pn:'보통휘발유'}, '경유':{eff:10.16,u:'km/ℓ',code:'D047',pn:'자동차용 경유'},
@@ -537,7 +538,7 @@ function calcTrip(t){
     if ((parkPaid || toll1 || toll2) && !(c.files||[]).length) W.push('주차비·통행료 영수증을 첨부해 주세요');
     if (!(c.map||[]).length && !(CAR_ROUTES[c.route] || {}).map) W.push('운행 거리 확인용 네이버 지도 경로를 넣어 주세요(네이버 경로 찾기)');
     if (c.route === 'other' && c.naver && (c.naver.fromIn !== c.from || c.naver.toIn !== c.to)) W.push('출발·도착이 바뀌었어요. 네이버 경로를 다시 찾아 주세요');
-    if (ok) N.push(`자가용 ${routeLabel} 왕복 ${km}km, ${c.fuel} ${fu.ev ? '충전요금' : '유가'}(출장 시작일 ${md(t.start)}) ${p1}원${c.auto1 ? (fu.ev ? '(환경부 공공 급속충전 요금)' : '(오피넷 전국 평균)') : ''}, ${fu.ev ? '전비' : '연비'} ${fu.eff}${fu.u}: 자가용 산출내역 참고`);
+    if (ok) N.push(`자가용 ${routeLabel} 왕복 ${km}km, ${c.fuel} ${fu.ev ? '충전요금' : '유가'}(출장 시작일 ${md(t.start)}) ${p1}원${c.auto1 ? (fu.ev ? '(기후에너지환경부 급속 100~199kW 충전요금)' : '(오피넷 전국 평균)') : ''}, ${fu.ev ? '전비' : '연비'} ${fu.eff}${fu.u}: 자가용 산출내역 참고`);
     carInfo = {c, fu, km, half, p1, fuelAmt, pday:t.start, goFuel, pcap, parkPaid, park, toll1, toll2, routeLabel, total:fuelAmt + park + toll1 + toll2, go:start, back:t.end};
   }
 
@@ -973,7 +974,7 @@ const GUIDE = [
     <div class="g-meal"><b>12.3.</b><i data-g="m2">조식</i><i>중식</i><i>석식</i></div>
     <div class="g-note" data-g="mnote">제공식사 2식 · 식비 −16,680원</div>`,
    run: async G => { await G.count('lodg', 240000, true); await G.wait(200); G.show('lcap'); await G.wait(700); await G.tap('m1'); G.on('m1'); await G.tap('m2'); G.on('m2'); G.show('mnote'); }},
-  {t:'자가용', d:'출발은 내 근무처로 채워져요. 도착지를 넣고 네이버 경로 찾기를 누르면 왕복거리와 경로 지도가 들어가요. 유가는 출장 시작일 오피넷 평균(전기차는 공공 급속 요금)이 자동으로 들어가고, 자주 가는 구간은 즐겨찾기로 저장해요.', h:`
+  {t:'자가용', d:'출발은 내 근무처로 채워져요. 도착지를 넣고 네이버 경로 찾기를 누르면 왕복거리와 경로 지도가 들어가요. 유가는 출장 시작일 오피넷 평균(전기차는 기후에너지환경부 급속 충전요금)이 자동으로 들어가고, 자주 가는 구간은 즐겨찾기로 저장해요.', h:`
     <div class="g-top">자가용 사용내역</div>
     <div class="g-row2" style="margin-top:0"><div class="g-f"><span>출발</span><div class="g-in auto" data-g="from">공단 대전지역본부</div></div><div class="g-f"><span>도착</span><div class="g-in" data-g="to"></div></div></div>
     <div class="g-btn pri" data-g="nv">네이버 경로 찾기</div>
@@ -1217,7 +1218,7 @@ function renderRules(){
       '연료비 = 왕복거리 × 유가 ÷ 연비, 10원 미만 버림',
       '유가는 출장 시작일의 오피넷 전국 주유소 평균판매가격',
       `연비: ${fu}`,
-      `전기차 충전요금은 환경부 무공해차 통합누리집 공공 급속충전 요금(50kW급) ${EV_FEE}원/kWh를 기본으로 적용`,
+      `전기차 충전요금은 무공해차 통합누리집의 기후에너지환경부 급속(100~199kW) 충전요금 ${EV_FEE}원/kWh(${EV_AT} 공시 기준) 적용(공단 시행문서)`,
       `주차비는 실비로 1일 ${won(PARK_DAY)}원까지, 첫날·마지막 날분(최대 ${PARK_DAYS}일)`,
       '통행료는 영수증 실비']],
     ['정산', '여비규칙, 별표6', [
@@ -1529,7 +1530,7 @@ async function runOcr(t, path, ids){
   if (CUR === t && location.hash === '#trip/' + t.id) keepScroll(() => renderTrip(t.id));
 }
 function evHint(auto){
-  return `${auto ? `환경부 무공해차 통합누리집의 공공 급속충전 요금(50kW급) ${EV_FEE}원/kWh를 자동으로 넣었어요. ` : '환경부 무공해차 통합누리집의 그날 충전요금을 넣어 주세요. '}<b>실제 이용한 충전기 요금은 누리집에서 직접 확인하는 것을 권장해요.</b> 다르면 칸에서 고쳐 주세요.
+  return `${auto ? `공단 기준인 기후에너지환경부 급속(100~199kW) 충전요금 ${EV_FEE}원/kWh(${EV_AT} 공시 기준)를 자동으로 넣었어요. ` : '기후에너지환경부 급속(100~199kW) 충전요금을 넣어 주세요. '}<b>요금이 바뀌었을 수 있으니 누리집에서 직접 확인하는 것을 권장해요.</b> 확인 경로: 무공해차 통합누리집 → 무공해차 운전자 → 전기차 충전요금 안내 → 기후에너지환경부 급속(100~199kW).
     <a class="btn sec sm evgo" href="${EV_URL}" target="_blank" rel="noopener">무공해차 통합누리집 바로가기 ↗</a>`;
 }
 async function autoFuel(t){
@@ -1764,7 +1765,7 @@ function carBlocks(A){
     B.push({html:`<h3>${CIRC[i]} ${esc(tripTitle(x.t))}</h3><table>
       <tr><th style="width:24%">구간</th><td class="l">${esc(c.routeLabel)}</td><th style="width:18%">왕복거리</th><td>${c.km}km</td></tr>
       <tr><th>연료 / ${c.fu.ev ? '전비' : '연비'}</th><td class="l">${esc(c.c.fuel)} / ${c.fu.eff}${c.fu.u}(여비규칙 별표5)</td><th>운행기간</th><td>${md(c.go)}~${md(c.back)}</td></tr>
-      <tr><th>${c.fu.ev ? '충전요금' : '유가'}</th><td class="l" colspan="3">출장 시작일 ${md(c.pday)} ${c.p1}${pu}${c.fu.ev ? ' (무공해차 통합누리집)' : ' (오피넷 전국 평균 ' + c.fu.pn + ')'}</td></tr>
+      <tr><th>${c.fu.ev ? '충전요금' : '유가'}</th><td class="l" colspan="3">출장 시작일 ${md(c.pday)} ${c.p1}${pu}${c.fu.ev ? ' (기후에너지환경부 급속 100~199kW, 무공해차 통합누리집)' : ' (오피넷 전국 평균 ' + c.fu.pn + ')'}</td></tr>
       <tr><th>${c.fu.ev ? '충전비' : '유류비'}</th><td class="l" colspan="3">왕복 ${c.km}km × ${c.p1} ÷ ${c.fu.eff} = ${won(c.fuelAmt)}원 (10원 미만 버림)</td></tr>
       <tr><th>주차비</th><td class="l" colspan="3">영수증 ${won(c.parkPaid)}원, 한도 ${won(c.pcap)}원 → ${won(c.park)}원</td></tr>
       <tr><th>통행료</th><td class="l" colspan="3">가는 날 ${won(c.toll1)}원, 오는 날 ${won(c.toll2)}원</td></tr>
@@ -2033,7 +2034,7 @@ function resumeAsk(){
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 /* 새 판 확인: 앱을 열거나 다시 화면에 띄울 때 version.json을 확인해 바뀌었으면 안내 */
-const BUILD = '20261220033833';
+const BUILD = '20261221043056';
 let verShown = false;
 async function checkVersion(){
   if (verShown || !/^https?:$/.test(location.protocol)) return;
